@@ -1,0 +1,2728 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Satya Audio Board</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1120;
+            color: #f8fafc;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .editable-title {
+            outline: none;
+            border-bottom: 1px dashed transparent;
+            transition: all 0.25s ease;
+        }
+        
+        .editable-title:hover, .editable-title:focus {
+            border-bottom: 1px dashed #38bdf8;
+            background-color: rgba(255, 255, 255, 0.06);
+            border-radius: 4px;
+        }
+
+        /* Judul lagu bisa turun ke bawah (maksimal 2 baris) lalu sisanya titik-titik (...) */
+        .track-title-clamp {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            word-break: break-word;
+            line-height: 1.3;
+        }
+
+        .track-title-clamp:focus {
+            display: block;
+            -webkit-line-clamp: unset;
+            overflow: visible;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b; 
+        }
+
+        .playing-indicator {
+            display: none;
+            width: 10px;
+            height: 10px;
+            background-color: #10b981;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #10b981, 0 0 20px #10b981;
+            animation: pulse 1.5s infinite;
+            flex-shrink: 0;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.5; }
+        }
+
+        input[type="range"] {
+            accent-color: #38bdf8;
+        }
+
+        /* Vertical Range Slider untuk Equalizer DSP */
+        .eq-vertical-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 140px;
+            height: 28px;
+            background: transparent;
+            transform: rotate(-90deg);
+            cursor: pointer;
+        }
+
+        .eq-vertical-slider::-webkit-slider-runnable-track {
+            height: 4px;
+            border-radius: 999px;
+            background: transparent;
+        }
+
+        .eq-vertical-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 26px;
+            border-radius: 6px;
+            background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+            border: 1.5px solid #94a3b8;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+            margin-top: -11px;
+            transition: border-color 0.15s ease, transform 0.15s ease;
+        }
+
+        .eq-vertical-slider::-webkit-slider-thumb:hover {
+            border-color: #22d3ee;
+            transform: scale(1.06);
+        }
+
+        .eq-vertical-slider::-moz-range-thumb {
+            width: 18px;
+            height: 26px;
+            border-radius: 6px;
+            background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+            border: 1.5px solid #94a3b8;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-6 lg:p-8 flex flex-col">
+
+    <!-- Header Personal & Konsol Audio Profesional (Judul Dominan | Stereo Out Rapat | FOH Time Besar) -->
+    <header class="mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-800/90 pb-5">
+        <!-- Kiri: Identitas Personal Satya yang Dominan -->
+        <div class="flex-shrink-0">
+            <div class="flex items-center gap-3 flex-wrap">
+                <h1 class="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-500 tracking-tight flex items-center leading-none">
+                    <i class="fas fa-sliders-h mr-3 text-cyan-400 text-2xl sm:text-3xl"></i>Satya Audio Board
+                </h1>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 tracking-wider uppercase shadow-sm">
+                    By Satya
+                </span>
+            </div>
+            <p class="text-slate-400 text-xs sm:text-sm mt-2 flex items-center gap-2 font-mono">
+                <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+                Custom Live Soundboard by Satya <span class="text-slate-600">•</span> <span class="text-cyan-400/90 font-semibold">21-CH REAL DSP ENGINE</span>
+            </p>
+        </div>
+
+        <!-- Kanan: Modul Stereo Out Rapat + FOH Time Besar (Tidak Meregang Kosong) -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 lg:justify-end flex-shrink-0">
+            <!-- Modul Stereo Out (Ukuran Rapat & Padat) -->
+            <button onclick="openEqualizerModal()" class="flex items-center justify-between gap-3 bg-slate-900/95 hover:bg-slate-800/95 border border-slate-700/90 hover:border-cyan-500/70 rounded-2xl px-3.5 py-2.5 transition-all cursor-pointer shadow-lg group text-left" title="Klik untuk membuka Equalizer 8-Band, Bass/Treble, Limiter & Stereo Spectrum Analyzer">
+                <div class="flex items-center gap-3">
+                    <!-- Canvas Spektrum Audio FFT Real-Time -->
+                    <div class="bg-slate-950 border border-slate-800 group-hover:border-cyan-500/40 rounded-xl px-2.5 py-2 flex items-center justify-center flex-shrink-0">
+                        <canvas id="header-spectrum-canvas" width="76" height="28" class="block"></canvas>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="header-sample-rate" class="text-xs font-mono font-bold text-slate-100 tracking-wide whitespace-nowrap">32-BIT DSP</span>
+                            <span id="header-eq-badge" class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">EQ: DATAR</span>
+                        </div>
+                        <div class="text-xs font-mono text-cyan-400/90 group-hover:text-cyan-300 flex items-center gap-1.5 mt-1 whitespace-nowrap">
+                            <span class="font-bold">STEREO OUT</span>
+                            <span class="text-slate-600">•</span>
+                            <span class="underline decoration-dotted underline-offset-2">Atur Equalizer</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="w-8 h-8 rounded-xl bg-slate-800 group-hover:bg-cyan-600/20 border border-slate-700 group-hover:border-cyan-500/50 flex items-center justify-center text-slate-400 group-hover:text-cyan-300 transition flex-shrink-0 ml-1">
+                    <i class="fas fa-sliders-h text-xs"></i>
+                </div>
+            </button>
+
+            <!-- Modul FOH Time & Show Timer (Lebih Besar & Mudah Terbaca Operator) -->
+            <div class="flex items-center justify-between bg-slate-900/95 border border-slate-700/90 rounded-2xl overflow-hidden shadow-lg flex-shrink-0">
+                <button onclick="toggleClockMode()" ondblclick="resetShowStopwatch()" class="flex items-center gap-3 hover:bg-slate-800/80 px-4 py-2.5 transition cursor-pointer group" title="Klik 1x untuk ganti ke Show Timer (Stopwatch) • Klik 2x untuk reset stopwatch">
+                    <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center flex-shrink-0" id="foh-icon-box">
+                        <i class="far fa-clock text-cyan-400 text-base group-hover:scale-110 transition-transform" id="foh-clock-icon"></i>
+                    </div>
+                    <div class="text-left leading-none">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-300 font-bold whitespace-nowrap" id="foh-clock-label">FOH TIME</span>
+                            <span id="foh-sync-badge" class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap">SYNC</span>
+                        </div>
+                        <div class="text-xl sm:text-2xl font-mono font-extrabold text-white tracking-wider mt-1 whitespace-nowrap" id="foh-clock-display">00:00:00</div>
+                    </div>
+                </button>
+                <button onclick="openTimeSyncModal()" class="px-3 self-stretch border-l border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-cyan-400 transition flex items-center justify-center cursor-pointer flex-shrink-0" title="Kalibrasi / Sinkronisasi Jam FOH (Internet NTP atau Samakan dengan HP)">
+                    <i class="fas fa-sync-alt text-sm" id="foh-sync-icon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Panel Kontrol Utama (Konsol 2 Dek yang Rapi) -->
+    <section class="bg-slate-900/80 border border-slate-700/80 rounded-2xl p-4 md:p-5 mb-8 shadow-2xl space-y-4">
+        
+        <!-- DEK 1: Kontrol Audio Live & Mode Transisi -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 pb-4 border-b border-slate-800">
+            <!-- Master Volume (0% - 100%) -->
+            <div class="flex items-center gap-3 bg-slate-950/70 px-4 py-2.5 rounded-xl border border-slate-700/80 w-full xl:w-80">
+                <i class="fas fa-volume-up text-cyan-400 text-sm flex-shrink-0"></i>
+                <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider whitespace-nowrap">Master</span>
+                <input type="range" id="master-volume" min="0" max="1" step="0.01" value="1" class="w-full min-w-0 cursor-pointer" oninput="updateMasterVolume(this.value)">
+                <span id="master-volume-label" class="text-xs font-mono font-bold text-cyan-400 w-11 flex-shrink-0 whitespace-nowrap text-right">100%</span>
+            </div>
+
+            <!-- Grup Tombol Mode Operator -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Fitur Anti-Double (Auto-Crossfade) -->
+                <button id="anti-double-btn" onclick="toggleAntiDouble()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 transition flex items-center gap-2 cursor-pointer" title="Jika ON: memutar lagu baru akan otomatis fade-out lagu sebelumnya agar tidak double">
+                    <i class="fas fa-exchange-alt text-slate-400" id="anti-double-icon"></i>
+                    <span>Anti-Double: <strong id="anti-double-status">OFF</strong></span>
+                </button>
+
+                <!-- Auto-Duck BGM -->
+                <button id="auto-duck-btn" onclick="toggleAutoDuck()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600/30 hover:bg-indigo-600/40 text-indigo-200 border border-indigo-500/60 transition flex items-center gap-2 cursor-pointer" title="Otomatis kecilkan BGM saat MC/Awarding/SFX diputar">
+                    <i class="fas fa-magic text-indigo-300"></i>
+                    <span>Auto-Duck: <strong id="auto-duck-status">ON</strong></span>
+                </button>
+
+                <!-- MC Talk Manual Duck -->
+                <button id="mc-talk-btn" onclick="toggleManualDuck()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition flex items-center gap-2 cursor-pointer" title="Kecilkan volume semua slot BGM saat MC berbicara">
+                    <i class="fas fa-microphone"></i>
+                    <span>MC Talk (Duck)</span>
+                </button>
+
+                <!-- Panic Button: Fade Out All -->
+                <button onclick="fadeOutAll()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-950/60 border border-rose-500/80 transition flex items-center gap-2 cursor-pointer" title="Turunkan dan hentikan semua audio secara bersamaan">
+                    <i class="fas fa-power-off"></i>
+                    <span>Fade Out All</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- DEK 2: Manajemen Preset JSON & Pengaman Hapus (1 Baris Sejajar) -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <!-- Kiri: Pemilih Preset & Simpan -->
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold text-slate-400 flex items-center gap-1.5 mr-0.5">
+                    <i class="fas fa-layer-group text-cyan-400"></i> PRESET:
+                </span>
+
+                <select id="preset-selector" onchange="switchPreset(this.value)" class="bg-slate-950/80 border border-slate-600 text-slate-200 text-xs font-medium rounded-xl px-3 py-2 outline-none focus:border-cyan-500 min-w-[200px] max-w-[260px]">
+                    <option value="workspace_default">-- Board Kosong / Draft Aktif --</option>
+                </select>
+
+                <button onclick="openSavePresetModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition flex items-center gap-1.5 cursor-pointer" title="Simpan susunan saat ini sebagai preset baru tanpa menimpa preset lain">
+                    <i class="fas fa-plus-circle"></i> Simpan Baru
+                </button>
+
+                <button id="update-preset-btn" onclick="updateCurrentPreset()" class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-700/60 transition flex items-center gap-1.5 cursor-pointer" title="Perbarui isi preset yang sedang dipilih">
+                    <i class="fas fa-save"></i> Update
+                </button>
+            </div>
+
+            <!-- Kanan: Export, Import & Kapsul Pengaman Hapus JSON -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="exportJSON()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition flex items-center gap-1.5 cursor-pointer" title="Unduh file .json dari susunan board saat ini">
+                    <i class="fas fa-download"></i> Export
+                </button>
+
+                <label class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 cursor-pointer transition flex items-center gap-1.5" title="Impor file .json sebagai preset baru tanpa menimpa preset lain">
+                    <i class="fas fa-upload text-cyan-400"></i> Import
+                    <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="importJSON(this)">
+                </label>
+
+                <!-- Kapsul Pengaman & Hapus JSON -->
+                <div class="inline-flex items-center bg-slate-950/80 border border-slate-700/90 rounded-xl p-1 gap-1">
+                    <button id="safety-lock-btn" onclick="toggleDeleteSafety()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-700/50 transition flex items-center gap-1.5 cursor-pointer" title="Buka kunci pengaman sebelum menghapus data JSON">
+                        <i class="fas fa-lock" id="safety-lock-icon"></i>
+                        <span id="safety-lock-text">Pengaman: TERKUNCI</span>
+                    </button>
+
+                    <button id="delete-json-btn" onclick="openDeleteModal()" disabled class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-950/40 text-rose-400/40 border border-rose-900/30 cursor-not-allowed transition flex items-center gap-1.5" title="Buka kunci pengaman di sebelah kiri untuk mengaktifkan hapus">
+                        <i class="fas fa-trash-alt"></i> Hapus JSON
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Notifikasi Error/Info (Custom Toast — tersembunyi rapi saat idle) -->
+    <div id="toast" class="fixed top-5 right-5 bg-slate-800 border border-cyan-500/60 text-white px-5 py-3 rounded-xl shadow-2xl transform transition-all duration-300 translate-x-[120%] opacity-0 pointer-events-none z-50 flex items-center gap-3">
+        <i class="fas fa-info-circle text-cyan-400"></i>
+        <span id="toast-message" class="text-xs sm:text-sm font-medium">Pesan notifikasi di sini</span>
+    </div>
+
+    <!-- Modal Simpan Preset JSON Baru -->
+    <div id="save-preset-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                <i class="fas fa-folder-plus text-emerald-400"></i> Simpan Preset JSON Baru
+            </h3>
+            <p class="text-xs text-slate-400 mb-4">Preset baru akan disimpan terpisah di daftar sehingga tidak menimpa data JSON lain yang sudah ada.</p>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nama Preset / Acara:</label>
+            <input type="text" id="new-preset-name" class="w-full bg-slate-900 border border-slate-600 text-white text-sm rounded-xl p-2.5 outline-none focus:border-cyan-500 mb-5" placeholder="Contoh: Rundown Sesi Pagi">
+            <div class="flex justify-end gap-2.5">
+                <button onclick="closeSavePresetModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-300 transition">Batal</button>
+                <button onclick="confirmSaveNewPreset()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Simpan Preset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Hapus JSON (Pengaman Lapis Kedua) -->
+    <div id="delete-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-800 border-2 border-rose-600/70 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-3 text-rose-400 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-950 border border-rose-700 flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-exclamation-triangle text-lg"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-white">Konfirmasi Hapus Data JSON</h3>
+                    <p class="text-xs text-rose-300">Tindakan ini permanen dan tidak dapat dibatalkan</p>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 mb-4 text-xs text-slate-300 space-y-1">
+                <p>Target yang akan dihapus:</p>
+                <p id="delete-target-name" class="font-bold text-sm text-cyan-400">--</p>
+                <p id="delete-target-detail" class="text-slate-400">--</p>
+            </div>
+
+            <label class="flex items-start gap-2.5 cursor-pointer bg-rose-950/30 border border-rose-900/50 rounded-xl p-3 mb-5 select-none">
+                <input type="checkbox" id="confirm-delete-checkbox" onchange="toggleFinalDeleteButton()" class="mt-0.5 w-4 h-4 accent-rose-500 cursor-pointer">
+                <span class="text-xs text-slate-200 leading-relaxed">
+                    Saya memastikan benar-benar ingin menghapus data JSON ini dan mengosongkan slot terkait.
+                </span>
+            </label>
+
+            <div class="flex justify-end gap-2.5">
+                <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 transition">
+                    Batal &amp; Kunci Kembali
+                </button>
+                <button id="final-delete-btn" onclick="executeDeleteJSON()" disabled class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-950/60 text-rose-400/50 border border-rose-900/50 cursor-not-allowed transition">
+                    Ya, Hapus Permanen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Kalibrasi & Sinkronisasi Jam FOH -->
+    <div id="time-sync-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fas fa-clock text-cyan-400"></i> Kalibrasi Jam FOH Presisi
+                </h3>
+                <button onclick="closeTimeSyncModal()" class="text-slate-400 hover:text-white text-sm px-2 py-1">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+                Jam FOH berjalan independen dari jam sistem laptop. Gunakan sinkronisasi waktu internet otomatis atau samakan manual dengan jam di HP-mu saat offline.
+            </p>
+
+            <!-- Status Jam Saat Ini -->
+            <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 mb-4 flex items-center justify-between">
+                <div>
+                    <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Jam FOH Aktif (Real-Time)</div>
+                    <div id="modal-foh-preview" class="text-xl font-mono font-bold text-cyan-400 mt-0.5">00:00:00</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Sumber Waktu</div>
+                    <div id="modal-foh-source" class="text-xs font-mono font-semibold text-emerald-400 mt-1">Menyinkronkan...</div>
+                </div>
+            </div>
+
+            <!-- Zona Waktu Indonesia -->
+            <div class="mb-4">
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Zona Waktu Acara:</label>
+                <select id="foh-timezone-select" onchange="changeFohTimezone(this.value)" class="w-full bg-slate-900 border border-slate-600 text-slate-200 text-xs sm:text-sm rounded-xl p-2.5 outline-none focus:border-cyan-500">
+                    <option value="7">WIB — Waktu Indonesia Barat (UTC+7)</option>
+                    <option value="8">WITA — Waktu Indonesia Tengah (UTC+8)</option>
+                    <option value="9">WIT — Waktu Indonesia Timur (UTC+9)</option>
+                </select>
+            </div>
+
+            <!-- Opsi 1: Auto Sync Internet -->
+            <div class="mb-4 pb-4 border-b border-slate-700/80">
+                <button id="btn-sync-internet" onclick="syncInternetTime(false)" class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-950/50 transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fas fa-satellite-dish"></i> Sinkronkan Otomatis via Internet (Atomic Sync)
+                </button>
+            </div>
+
+            <!-- Opsi 2: Kalibrasi Manual (Offline / Samakan dengan HP) -->
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Atau Samakan Manual dengan Jam HP (Offline):</label>
+                <div class="flex gap-2 mb-2.5">
+                    <input type="time" id="manual-foh-time-input" step="1" class="w-full bg-slate-900 border border-slate-600 text-white text-sm font-mono rounded-xl p-2.5 outline-none focus:border-cyan-500">
+                    <button onclick="applyManualTimeCalibration()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white whitespace-nowrap transition cursor-pointer">
+                        Terapkan
+                    </button>
+                </div>
+                <div class="flex items-center justify-between gap-1.5">
+                    <span class="text-[11px] text-slate-400">Geser Halus:</span>
+                    <div class="flex gap-1.5">
+                        <button onclick="nudgeFohClock(-60)" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-slate-700 hover:bg-slate-600 text-slate-200 transition cursor-pointer">-1m</button>
+                        <button onclick="nudgeFohClock(-1)" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-slate-700 hover:bg-slate-600 text-slate-200 transition cursor-pointer">-1d</button>
+                        <button onclick="nudgeFohClock(1)" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-slate-700 hover:bg-slate-600 text-slate-200 transition cursor-pointer">+1d</button>
+                        <button onclick="nudgeFohClock(60)" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-slate-700 hover:bg-slate-600 text-slate-200 transition cursor-pointer">+1m</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal DSP Equalizer, Tone & Stereo Spectrum Analyzer (100% Real Web Audio DSP) -->
+    <div id="equalizer-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-3 sm:p-5">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+            
+            <!-- Top Bar: Navigasi Tab DSP (Equalizer | Nada & Batas | Spektrum) & Tombol Tutup -->
+            <div class="flex items-center justify-between gap-2 bg-slate-950/90 border border-slate-800 rounded-2xl p-1.5 mb-5">
+                <div class="grid grid-cols-3 gap-1.5 flex-1">
+                    <button id="eq-tab-btn-eq" onclick="switchEqTab('eq')" class="py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-cyan-500/40 flex items-center justify-center gap-2 transition cursor-pointer">
+                        <i class="fas fa-sliders-h"></i>
+                        <span>Equalizer</span>
+                    </button>
+                    <button id="eq-tab-btn-tone" onclick="switchEqTab('tone')" class="py-2 px-3 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 flex items-center justify-center gap-2 transition cursor-pointer">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Nada &amp; Batas</span>
+                    </button>
+                    <button id="eq-tab-btn-spec" onclick="switchEqTab('spec')" class="py-2 px-3 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 flex items-center justify-center gap-2 transition cursor-pointer">
+                        <i class="fas fa-wave-square"></i>
+                        <span>Spektrum</span>
+                    </button>
+                </div>
+                <button onclick="closeEqualizerModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-600/80 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer flex-shrink-0" title="Tutup Panel DSP">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- PANEL TAB 1: 8-BAND GRAPHIC EQUALIZER + PREAMP -->
+            <div id="eq-panel-eq" class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 mb-4">
+                <div class="flex items-center justify-between text-[11px] font-mono text-slate-500 mb-2 px-1">
+                    <span>+12 dB</span>
+                    <span>8-BAND GRAPHIC DSP EQUALIZER</span>
+                    <span>-12 dB</span>
+                </div>
+
+                <div class="overflow-x-auto pb-2">
+                    <div class="flex items-stretch gap-2 min-w-[540px] justify-between">
+                        <!-- Kolom Preamp Terpisah di Kiri -->
+                        <div class="bg-slate-900/95 border border-slate-700/80 rounded-2xl px-2.5 py-3 flex flex-col items-center justify-between w-20 flex-shrink-0">
+                            <div class="relative h-36 w-8 flex items-center justify-center">
+                                <div class="w-1.5 h-32 bg-slate-800 rounded-full overflow-hidden flex flex-col justify-end">
+                                    <div id="eq-fill-preamp" class="w-full bg-emerald-400 shadow-[0_0_8px_#34d399] transition-all duration-75" style="height: 50%"></div>
+                                </div>
+                                <input type="range" id="eq-slider-preamp" min="-12" max="12" step="0.5" value="0" class="eq-vertical-slider absolute" oninput="updateEqPreamp(this.value)">
+                            </div>
+                            <div class="text-center mt-2">
+                                <div class="text-xs font-bold text-slate-200">Preamp</div>
+                                <div id="eq-val-preamp" class="text-[11px] font-mono text-emerald-400">0,0</div>
+                            </div>
+                        </div>
+
+                        <!-- 8 Band Frekuensi (31, 62, 125, 250, 500, 1K, 2K, 4K) -->
+                        <div id="eq-bands-container" class="flex-1 grid grid-cols-8 gap-1 bg-slate-900/50 border border-slate-800/90 rounded-2xl px-2 py-3">
+                            <!-- Di-generate via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL TAB 2: NADA (BASS / TREBLE) & BATAS (LIMITER) -->
+            <div id="eq-panel-tone" class="hidden bg-slate-950/80 border border-slate-800 rounded-2xl p-5 mb-4 space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Bass Boost Control -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-4">
+                        <div>
+                            <div class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fas fa-drum text-cyan-400"></i> Bass Boost
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Low-shelf subwoofer (85 Hz, 0 s/d +12 dB)</p>
+                            <div id="tone-bass-label" class="text-lg font-mono font-bold text-emerald-400 mt-2">0%</div>
+                            <input type="range" id="tone-bass-slider" min="0" max="100" step="1" value="0" class="w-full mt-2 cursor-pointer" oninput="updateToneBass(this.value)">
+                        </div>
+                        <div class="w-16 h-16 rounded-full bg-slate-950 border-2 border-slate-700 flex items-center justify-center relative flex-shrink-0 shadow-inner">
+                            <div id="knob-bass-needle" class="w-1 h-6 bg-emerald-400 rounded-full origin-bottom -translate-y-2 transition-transform" style="transform: rotate(-135deg)"></div>
+                        </div>
+                    </div>
+
+                    <!-- Treble Control -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-4">
+                        <div>
+                            <div class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fas fa-sparkles text-cyan-400"></i> Treble Clarity
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">High-shelf kejernihan vokal (7.5 kHz, 0 s/d +12 dB)</p>
+                            <div id="tone-treble-label" class="text-lg font-mono font-bold text-cyan-400 mt-2">0%</div>
+                            <input type="range" id="tone-treble-slider" min="0" max="100" step="1" value="0" class="w-full mt-2 cursor-pointer" oninput="updateToneTreble(this.value)">
+                        </div>
+                        <div class="w-16 h-16 rounded-full bg-slate-950 border-2 border-slate-700 flex items-center justify-center relative flex-shrink-0 shadow-inner">
+                            <div id="knob-treble-needle" class="w-1 h-6 bg-cyan-400 rounded-full origin-bottom -translate-y-2 transition-transform" style="transform: rotate(-135deg)"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Batas / Limiter & Stereo Balance -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+                        <div>
+                            <div class="text-sm font-bold text-white">Batas (Peak Limiter)</div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">DynamicsCompressor (-3 dB) anti-clipping PA</p>
+                        </div>
+                        <button id="limiter-toggle-btn" onclick="toggleDspLimiter()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600/25 text-emerald-300 border border-emerald-500/60 transition cursor-pointer">
+                            AKTIF
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+                        <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1.5">
+                            <span>Stereo Pan (L / R)</span>
+                            <span id="stereo-pan-label" class="font-mono text-cyan-400">CENTER</span>
+                        </div>
+                        <input type="range" id="stereo-pan-slider" min="-1" max="1" step="0.05" value="0" class="w-full cursor-pointer" oninput="updateStereoPan(this.value)">
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL TAB 3: FULL STEREO SPECTRUM ANALYZER -->
+            <div id="eq-panel-spec" class="hidden bg-slate-950/90 border border-slate-800 rounded-2xl p-4 mb-4">
+                <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-2">
+                    <span>REAL-TIME STEREO SPECTRUM ANALYZER (FFT)</span>
+                    <span id="spectrum-active-track" class="text-cyan-400 truncate max-w-[220px]">STANDBY</span>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2">
+                    <canvas id="modal-full-spectrum-canvas" width="580" height="150" class="w-full h-36 block rounded-lg"></canvas>
+                </div>
+                <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1.5 px-1">
+                    <span>31Hz</span>
+                    <span>62Hz</span>
+                    <span>125Hz</span>
+                    <span>250Hz</span>
+                    <span>500Hz</span>
+                    <span>1kHz</span>
+                    <span>2kHz</span>
+                    <span>4kHz</span>
+                    <span>8kHz</span>
+                    <span>16kHz</span>
+                </div>
+            </div>
+
+            <!-- Strip Spektrum Dotted Real-Time -->
+            <div class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 mb-3">
+                <canvas id="modal-strip-spectrum-canvas" width="580" height="34" class="w-full h-8 block"></canvas>
+            </div>
+
+            <!-- Pill Status DSP Hardware Asli -->
+            <div class="flex justify-center mb-4">
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-950 border border-slate-700/90 text-[11px] font-mono font-semibold text-slate-300 tracking-wider">
+                    <i class="fas fa-microchip text-cyan-400"></i>
+                    <span id="modal-dsp-hw-info">WEB AUDIO DSP ENGINE • 32-BIT FLOAT STEREO</span>
+                </div>
+            </div>
+
+            <!-- Baris Kontrol Bawah: Toggle Equ & Preset (Datar, Simpan, Setel Ulang) -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-slate-800">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="dsp-master-toggle-btn" onclick="toggleDspEnabled()" class="px-3.5 py-2 rounded-full text-xs font-bold bg-emerald-600/25 text-emerald-300 border border-emerald-500/60 transition cursor-pointer">
+                        Equ: ON
+                    </button>
+                    <select id="eq-preset-select" onchange="applyEqPreset(this.value)" class="bg-slate-950 border border-slate-700 text-slate-200 text-xs font-semibold rounded-full px-3.5 py-2 outline-none focus:border-cyan-500 cursor-pointer">
+                        <option value="flat">Preset: Datar (Flat)</option>
+                        <option value="mc_clear">Preset: Vokal MC Jernih</option>
+                        <option value="bass_boost">Preset: Bass Boost Acara</option>
+                        <option value="live_hall">Preset: Live Concert / Awarding</option>
+                        <option value="custom">Preset: Custom Satya</option>
+                    </select>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="applyEqPreset('flat')" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition cursor-pointer">
+                        Datar
+                    </button>
+                    <button onclick="saveCustomEqPreset()" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition cursor-pointer">
+                        Simpan
+                    </button>
+                    <button onclick="resetAllDsp()" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-800 hover:bg-rose-950/70 text-slate-300 hover:text-rose-300 border border-slate-600 transition cursor-pointer">
+                        Setel ulang
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grid Layout untuk 21 Player -->
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 flex-grow" id="board-container">
+        <!-- Konten card di-generate secara dinamis via JavaScript -->
+    </div>
+
+    <footer class="mt-12 text-center text-slate-500 text-xs sm:text-sm">
+        <p>Satya Audio Board • Engineered by Satya • 21 Slot Soundboard • Pengaturan &amp; preset tersimpan otomatis di perangkat ini.</p>
+    </footer>
+
+    <script>
+        const TOTAL_SLOTS = 21;
+        const FADE_DURATION = 1500; // milidetik (1.5 detik transisi gradasi halus)
+        const FADE_STEPS = 30; 
+        const FADE_INTERVAL_TIME = FADE_DURATION / FADE_STEPS; 
+
+        const STORAGE_PRESETS_KEY = 'satya_audio_presets_v1';
+        const STORAGE_ACTIVE_ID_KEY = 'satya_active_preset_id_v1';
+        const STORAGE_WORKSPACE_KEY = 'satya_audio_workspace_v1';
+
+        const container = document.getElementById('board-container');
+        const audioPlayers = {};
+
+        let masterVolume = 1.0;
+        let isManualDucked = false;
+        let isAutoDuckEnabled = true;
+        let isAntiDoubleEnabled = false;
+        let isDeleteUnlocked = false;
+        let toastTimeout = null;
+
+        let savedPresets = {};
+        let activePresetId = 'workspace_default';
+
+        const categoryStyles = {
+            umum: { border: 'border-l-4 border-l-slate-500', badge: 'bg-slate-700 text-slate-300' },
+            bgm: { border: 'border-l-4 border-l-cyan-400', badge: 'bg-cyan-900/70 text-cyan-300' },
+            mc: { border: 'border-l-4 border-l-amber-400', badge: 'bg-amber-900/70 text-amber-300' },
+            awarding: { border: 'border-l-4 border-l-emerald-400', badge: 'bg-emerald-900/70 text-emerald-300' },
+            sfx: { border: 'border-l-4 border-l-rose-500', badge: 'bg-rose-900/70 text-rose-300' }
+        };
+
+        function clampUnitVolume(val, defaultVal = 1.0) {
+            const num = parseFloat(val);
+            if (isNaN(num)) return defaultVal;
+            if (num > 1.0) return Math.min(1.0, num / 100.0);
+            return Math.min(1.0, Math.max(0.0, num));
+        }
+
+        function createEmptyTracks() {
+            const tracks = {};
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                tracks[i] = {
+                    name: "[Isi Nama Lagu]",
+                    url: "",
+                    category: "umum",
+                    volume: 1.0,
+                    isLooping: false
+                };
+            }
+            return tracks;
+        }
+
+        function sanitizeTracksObject(inputTracks) {
+            const cleanTracks = createEmptyTracks();
+            if (!inputTracks || typeof inputTracks !== 'object') return cleanTracks;
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                const item = inputTracks[i] || inputTracks[String(i)];
+                if (item) {
+                    cleanTracks[i] = {
+                        name: item.name || "[Isi Nama Lagu]",
+                        url: item.url || "",
+                        category: categoryStyles[item.category] ? item.category : "umum",
+                        volume: clampUnitVolume(item.volume, 1.0),
+                        isLooping: !!item.isLooping
+                    };
+                }
+            }
+            return cleanTracks;
+        }
+
+        function initStorage() {
+            const rawPresets = localStorage.getItem(STORAGE_PRESETS_KEY);
+            savedPresets = rawPresets ? JSON.parse(rawPresets) : {};
+
+            const storedActiveId = localStorage.getItem(STORAGE_ACTIVE_ID_KEY);
+            if (storedActiveId && (storedActiveId === 'workspace_default' || savedPresets[storedActiveId])) {
+                activePresetId = storedActiveId;
+            }
+
+            if (!localStorage.getItem(STORAGE_WORKSPACE_KEY)) {
+                const legacyTracks = createEmptyTracks();
+                let hasLegacy = false;
+                for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                    const oldItem = localStorage.getItem(`track_${i}`);
+                    if (oldItem) {
+                        const parsed = JSON.parse(oldItem);
+                        legacyTracks[i] = {
+                            name: parsed.name || "[Isi Nama Lagu]",
+                            url: parsed.url || "",
+                            category: parsed.category || "umum",
+                            volume: clampUnitVolume(parsed.volume, 1.0),
+                            isLooping: !!parsed.isLooping
+                        };
+                        if (parsed.name && parsed.name !== "[Isi Nama Lagu]") hasLegacy = true;
+                    }
+                }
+                const oldMaster = parseFloat(localStorage.getItem('masterVolume'));
+                const initialWorkspace = {
+                    masterVolume: !isNaN(oldMaster) ? clampUnitVolume(oldMaster, 1.0) : 1.0,
+                    tracks: legacyTracks
+                };
+                localStorage.setItem(STORAGE_WORKSPACE_KEY, JSON.stringify(initialWorkspace));
+
+                if (hasLegacy && Object.keys(savedPresets).length === 0) {
+                    const migId = 'preset_' + Date.now();
+                    savedPresets[migId] = {
+                        id: migId,
+                        name: 'Preset Sebelumnya',
+                        masterVolume: initialWorkspace.masterVolume,
+                        tracks: JSON.parse(JSON.stringify(legacyTracks))
+                    };
+                    localStorage.setItem(STORAGE_PRESETS_KEY, JSON.stringify(savedPresets));
+                    activePresetId = migId;
+                    localStorage.setItem(STORAGE_ACTIVE_ID_KEY, activePresetId);
+                }
+            }
+        }
+
+        function getCurrentWorkspace() {
+            const raw = localStorage.getItem(STORAGE_WORKSPACE_KEY);
+            if (raw) {
+                try {
+                    const parsed = JSON.parse(raw);
+                    return {
+                        masterVolume: clampUnitVolume(parsed.masterVolume, 1.0),
+                        tracks: sanitizeTracksObject(parsed.tracks)
+                    };
+                } catch (e) {}
+            }
+            return { masterVolume: 1.0, tracks: createEmptyTracks() };
+        }
+
+        function saveCurrentWorkspace(workspaceData) {
+            localStorage.setItem(STORAGE_WORKSPACE_KEY, JSON.stringify(workspaceData));
+        }
+
+        function renderPresetDropdown() {
+            const selector = document.getElementById('preset-selector');
+            const updateBtn = document.getElementById('update-preset-btn');
+            if (!selector) return;
+            selector.innerHTML = `<option value="workspace_default">-- Board Kosong / Draft Aktif --</option>`;
+
+            Object.values(savedPresets).forEach(preset => {
+                const opt = document.createElement('option');
+                opt.value = preset.id;
+                opt.textContent = preset.name;
+                if (preset.id === activePresetId) opt.selected = true;
+                selector.appendChild(opt);
+            });
+
+            if (activePresetId !== 'workspace_default' && savedPresets[activePresetId]) {
+                selector.value = activePresetId;
+                if (updateBtn) updateBtn.classList.remove('hidden');
+            } else {
+                selector.value = 'workspace_default';
+                if (updateBtn) updateBtn.classList.add('hidden');
+            }
+        }
+
+        // Membangun tampilan 21 player slot
+        function buildBoardUI() {
+            const workspace = getCurrentWorkspace();
+            masterVolume = clampUnitVolume(workspace.masterVolume, 1.0);
+
+            const masterSlider = document.getElementById('master-volume');
+            const masterLabel = document.getElementById('master-volume-label');
+            if (masterSlider) masterSlider.value = masterVolume;
+            if (masterLabel) masterLabel.innerText = `${Math.round(masterVolume * 100)}%`;
+
+            if (!container) return;
+            container.innerHTML = '';
+
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                const slotData = (workspace.tracks && workspace.tracks[i]) ? workspace.tracks[i] : {
+                    name: "[Isi Nama Lagu]",
+                    url: "",
+                    category: "umum",
+                    volume: 1.0,
+                    isLooping: false
+                };
+
+                const cat = slotData.category || 'umum';
+                const catStyle = categoryStyles[cat] || categoryStyles.umum;
+                const safeSlotVol = clampUnitVolume(slotData.volume, 1.0);
+                const volPercent = Math.round(safeSlotVol * 100);
+
+                const cardHTML = `
+                    <div class="bg-slate-800/95 rounded-2xl p-5 border border-slate-700/90 ${catStyle.border} shadow-xl flex flex-col justify-between transition-all" id="card-${i}">
+                        <div>
+                            <div class="flex justify-between items-start gap-2 mb-3">
+                                <div class="flex items-start gap-2 w-full min-w-0">
+                                    <span class="text-xs font-mono bg-slate-900 text-slate-400 px-2 py-0.5 rounded border border-slate-700 flex-shrink-0 mt-0.5">#${i}</span>
+                                    <h2 class="text-base sm:text-lg font-bold text-white editable-title track-title-clamp px-1 w-full" 
+                                        contenteditable="true" 
+                                        id="title-${i}"
+                                        onblur="saveData(${i})"
+                                        title="Klik untuk mengubah nama">${escapeHtml(slotData.name)}</h2>
+                                </div>
+                                <div class="flex items-center gap-2 flex-shrink-0">
+                                    <select id="category-${i}" onchange="changeCategory(${i}, this.value)" class="text-xs font-semibold rounded-lg px-2 py-1 bg-slate-900 border border-slate-600 text-slate-200 outline-none cursor-pointer">
+                                        <option value="umum" ${cat === 'umum' ? 'selected' : ''}>Umum</option>
+                                        <option value="bgm" ${cat === 'bgm' ? 'selected' : ''}>BGM</option>
+                                        <option value="mc" ${cat === 'mc' ? 'selected' : ''}>MC / Intro</option>
+                                        <option value="awarding" ${cat === 'awarding' ? 'selected' : ''}>Awarding</option>
+                                        <option value="sfx" ${cat === 'sfx' ? 'selected' : ''}>SFX / Sting</option>
+                                    </select>
+                                    <div class="playing-indicator" id="indicator-${i}"></div>
+                                </div>
+                            </div>
+
+                            <!-- Input File / URL Audio -->
+                            <div class="mb-3">
+                                <div class="flex items-center justify-between gap-2 mb-1">
+                                    <label class="text-xs text-slate-400 block truncate">Nama File / Pilih File Lokal:</label>
+                                    <span id="file-status-${i}" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 text-slate-500 border border-slate-700/80 whitespace-nowrap flex-shrink-0">
+                                        MEMERIKSA...
+                                    </span>
+                                </div>
+                                <div class="flex gap-2">
+                                    <input type="text" 
+                                        id="url-${i}" 
+                                        class="w-full bg-slate-900 border border-slate-600 text-slate-300 text-sm rounded-lg focus:ring-cyan-500 focus:border-cyan-500 block p-2 outline-none transition" 
+                                        placeholder="contoh: lagu-mc.mp3" 
+                                        value="${escapeHtml(slotData.url)}"
+                                        onchange="updateAudioSource(${i}); saveData(${i})">
+                                    <label id="folder-btn-${i}" class="bg-slate-700 hover:bg-slate-600 text-white px-3 rounded-lg cursor-pointer flex items-center justify-center transition border border-slate-600" title="Pilih file audio dari komputer">
+                                        <i class="fas fa-folder-open"></i>
+                                        <input type="file" id="file-${i}" class="hidden" accept="audio/*" onchange="loadLocalFile(${i}, this)">
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Slider Volume Per Slot (0% - 100%) + Indikator Visual Ducking -->
+                            <div id="vol-box-${i}" class="flex items-center gap-2 mb-3 bg-slate-900/60 px-3 py-1.5 rounded-lg border border-slate-700/70 transition-colors">
+                                <i class="fas fa-volume-down text-slate-400 text-xs flex-shrink-0" id="vol-icon-${i}"></i>
+                                <span class="text-xs text-slate-400 flex-shrink-0">Vol:</span>
+                                <input type="range" id="vol-${i}" min="0" max="1" step="0.01" value="${safeSlotVol}" class="w-full min-w-0 cursor-pointer h-1.5" oninput="updateSlotVolume(${i}, this.value)">
+                                <span id="duck-badge-${i}" class="hidden text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 whitespace-nowrap flex-shrink-0">DUCK</span>
+                                <span id="vol-label-${i}" class="text-xs font-mono text-slate-300 w-11 flex-shrink-0 whitespace-nowrap text-right">${volPercent}%</span>
+                            </div>
+                        </div>
+
+                        <!-- Audio Element -->
+                        <audio id="audio-${i}" src="${escapeHtml(slotData.url)}" ${slotData.isLooping ? 'loop' : ''} preload="metadata"></audio>
+
+                        <!-- Kontrol Player -->
+                        <div>
+                            <!-- Clickable Seek Bar -->
+                            <div onclick="seekAudio(${i}, event)" class="w-full bg-slate-700 hover:bg-slate-600 rounded-full h-2 mb-4 mt-1 cursor-pointer relative group" title="Klik untuk melompat ke bagian lagu">
+                                <div class="bg-cyan-400 h-2 rounded-full transition-all duration-100 pointer-events-none" style="width: 0%" id="progress-${i}"></div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex gap-2">
+                                    <button id="play-btn-${i}" onclick="playWithFade(${i})" class="w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center transition shadow-lg shadow-cyan-900/50 cursor-pointer" title="Play (Fade In)">
+                                        <i class="fas fa-play ml-0.5"></i>
+                                    </button>
+                                    <button onclick="pauseWithFade(${i})" class="w-10 h-10 bg-slate-600 hover:bg-slate-500 text-white rounded-full flex items-center justify-center transition cursor-pointer" title="Pause (Fade Out)">
+                                        <i class="fas fa-pause"></i>
+                                    </button>
+                                    <button onclick="stopWithFade(${i})" class="w-10 h-10 bg-red-900/80 hover:bg-red-700 text-white rounded-full flex items-center justify-center transition border border-red-800 cursor-pointer" title="Stop (Fade Out &amp; Reset ke 00:00)">
+                                        <i class="fas fa-stop"></i>
+                                    </button>
+                                </div>
+                                
+                                <button onclick="toggleLoop(${i})" id="loop-btn-${i}" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${slotData.isLooping ? 'bg-indigo-600 text-white' : 'bg-slate-700 text-slate-400 hover:bg-slate-600'}">
+                                    <i class="fas fa-redo-alt"></i> Loop
+                                </button>
+                            </div>
+                            <div class="text-right mt-2 text-xs text-slate-500 font-mono" id="time-${i}">00:00 / 00:00</div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cardHTML;
+            }
+
+            attachAudioListeners();
+        }
+
+        function setSlotFileStatus(id, statusType) {
+            const badge = document.getElementById(`file-status-${id}`);
+            const playBtn = document.getElementById(`play-btn-${id}`);
+            const folderBtn = document.getElementById(`folder-btn-${id}`);
+            const state = audioPlayers[id];
+            if (!badge || !playBtn) return;
+
+            if (state) state.fileStatus = statusType;
+
+            if (statusType === 'ready') {
+                badge.innerText = 'SIAP';
+                badge.className = 'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 whitespace-nowrap flex-shrink-0';
+                playBtn.className = 'w-10 h-10 bg-cyan-600 hover:bg-cyan-500 text-white rounded-full flex items-center justify-center transition shadow-lg shadow-cyan-900/50 cursor-pointer';
+                playBtn.title = 'Play (Fade In)';
+                if (folderBtn) {
+                    folderBtn.className = 'bg-slate-700 hover:bg-slate-600 text-white px-3 rounded-lg cursor-pointer flex items-center justify-center transition border border-slate-600';
+                }
+            } else if (statusType === 'missing') {
+                badge.innerText = 'PILIH ULANG FILE';
+                badge.className = 'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/50 whitespace-nowrap flex-shrink-0';
+                playBtn.className = 'w-10 h-10 bg-amber-600/80 hover:bg-amber-500 text-white rounded-full flex items-center justify-center transition shadow-lg cursor-pointer';
+                playBtn.title = 'File lokal perlu dipilih ulang setelah refresh — klik untuk memilih file';
+                if (folderBtn) {
+                    folderBtn.className = 'bg-amber-600 hover:bg-amber-500 text-white px-3 rounded-lg cursor-pointer flex items-center justify-center transition border border-amber-400 animate-pulse';
+                }
+            } else {
+                badge.innerText = 'BELUM ADA FILE';
+                badge.className = 'text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700/80 whitespace-nowrap flex-shrink-0';
+                playBtn.className = 'w-10 h-10 bg-slate-700 hover:bg-slate-600 text-slate-300 rounded-full flex items-center justify-center transition cursor-pointer';
+                playBtn.title = 'Belum ada file audio — klik untuk memilih file';
+                if (folderBtn) {
+                    folderBtn.className = 'bg-slate-700 hover:bg-slate-600 text-white px-3 rounded-lg cursor-pointer flex items-center justify-center transition border border-slate-600';
+                }
+            }
+        }
+
+        function attachAudioListeners() {
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                const audio = document.getElementById(`audio-${i}`);
+                const progressBar = document.getElementById(`progress-${i}`);
+                const timeDisplay = document.getElementById(`time-${i}`);
+                const indicator = document.getElementById(`indicator-${i}`);
+                const rawUrl = (document.getElementById(`url-${i}`).value || '').trim();
+
+                audioPlayers[i] = {
+                    fadeInterval: null,
+                    status: 'stopped',
+                    mediaSource: null,
+                    corsRestricted: false,
+                    fileStatus: rawUrl ? 'checking' : 'empty'
+                };
+
+                if (!rawUrl) {
+                    setSlotFileStatus(i, 'empty');
+                } else if (rawUrl.startsWith('blob:')) {
+                    // Blob URLs dari sesi sebelumnya menjadi tidak valid setelah refresh browser
+                    setSlotFileStatus(i, 'missing');
+                } else if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
+                    setSlotFileStatus(i, 'ready');
+                    audio.src = rawUrl;
+                } else {
+                    // Berupa nama file / path relatif (misal "lagu.mp3") yang tersimpan di JSON
+                    setSlotFileStatus(i, 'ready');
+                    audio.src = rawUrl;
+                }
+
+                audio.addEventListener('timeupdate', () => {
+                    if (isFinite(audio.duration) && audio.duration > 0) {
+                        const percent = (audio.currentTime / audio.duration) * 100;
+                        progressBar.style.width = `${percent}%`;
+                        timeDisplay.innerText = `${formatTime(audio.currentTime)} / ${formatTime(audio.duration)}`;
+                    }
+                });
+
+                audio.addEventListener('ended', () => {
+                    indicator.style.display = 'none';
+                    audioPlayers[i].status = 'stopped';
+                    progressBar.style.width = `0%`;
+                    const durText = (isFinite(audio.duration) && audio.duration > 0) ? formatTime(audio.duration) : "00:00";
+                    timeDisplay.innerText = `00:00 / ${durText}`;
+                    evaluateDucking();
+                });
+
+                audio.addEventListener('loadedmetadata', () => {
+                    const durText = (isFinite(audio.duration) && audio.duration > 0) ? formatTime(audio.duration) : "00:00";
+                    timeDisplay.innerText = `00:00 / ${durText}`;
+                    setSlotFileStatus(i, 'ready');
+                });
+
+                audio.addEventListener('canplay', () => {
+                    setSlotFileStatus(i, 'ready');
+                });
+
+                audio.addEventListener('error', () => {
+                    const currentVal = (document.getElementById(`url-${i}`).value || '').trim();
+                    if (currentVal && !currentVal.startsWith('blob:')) {
+                        setSlotFileStatus(i, 'ready');
+                    } else {
+                        setSlotFileStatus(i, currentVal ? 'missing' : 'empty');
+                    }
+                });
+            }
+        }
+
+        function getEffectiveTargetVolume(id) {
+            const slotVol = clampUnitVolume(document.getElementById(`vol-${id}`).value, 1.0);
+            const category = document.getElementById(`category-${id}`).value;
+            let duckMultiplier = 1.0;
+
+            if (category === 'bgm' && isBgmDucked()) {
+                duckMultiplier = 0.2;
+            }
+
+            return Math.min(1, Math.max(0, slotVol * masterVolume * duckMultiplier));
+        }
+
+        function isBgmDucked() {
+            if (isManualDucked) return true;
+            if (!isAutoDuckEnabled) return false;
+
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                const audio = document.getElementById(`audio-${i}`);
+                const cat = document.getElementById(`category-${i}`).value;
+                if (audio && !audio.paused && (cat === 'mc' || cat === 'awarding' || cat === 'sfx')) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function syncSlotDuckingVisuals() {
+            const duckedNow = isBgmDucked();
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                const catEl = document.getElementById(`category-${i}`);
+                const sliderEl = document.getElementById(`vol-${i}`);
+                const labelEl = document.getElementById(`vol-label-${i}`);
+                const badgeEl = document.getElementById(`duck-badge-${i}`);
+                const boxEl = document.getElementById(`vol-box-${i}`);
+                const iconEl = document.getElementById(`vol-icon-${i}`);
+                if (!catEl || !sliderEl || !labelEl) continue;
+
+                const workspace = getCurrentWorkspace();
+                const baseSlotVol = clampUnitVolume(
+                    (workspace.tracks && workspace.tracks[i]) ? workspace.tracks[i].volume : sliderEl.value,
+                    1.0
+                );
+
+                if (catEl.value === 'bgm' && duckedNow) {
+                    const duckedDisplayVal = Math.round(baseSlotVol * 0.2 * 1000) / 1000;
+                    sliderEl.value = duckedDisplayVal;
+                    labelEl.innerText = `${Math.round(duckedDisplayVal * 100)}%`;
+                    labelEl.className = 'text-xs font-mono font-bold text-amber-400 w-11 flex-shrink-0 whitespace-nowrap text-right';
+                    if (badgeEl) badgeEl.classList.remove('hidden');
+                    if (boxEl) boxEl.classList.add('border-amber-500/50', 'bg-amber-950/20');
+                    if (iconEl) iconEl.className = 'fas fa-volume-down text-amber-400 text-xs flex-shrink-0';
+                } else {
+                    sliderEl.value = baseSlotVol;
+                    labelEl.innerText = `${Math.round(baseSlotVol * 100)}%`;
+                    labelEl.className = 'text-xs font-mono text-slate-300 w-11 flex-shrink-0 whitespace-nowrap text-right';
+                    if (badgeEl) badgeEl.classList.add('hidden');
+                    if (boxEl) boxEl.classList.remove('border-amber-500/50', 'bg-amber-950/20');
+                    if (iconEl) iconEl.className = 'fas fa-volume-down text-slate-400 text-xs flex-shrink-0';
+                }
+            }
+        }
+
+        function evaluateDucking() {
+            syncSlotDuckingVisuals();
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                const audio = document.getElementById(`audio-${i}`);
+                const state = audioPlayers[i];
+                if (audio && !audio.paused && state && state.status === 'playing') {
+                    smoothAdjustVolume(i, getEffectiveTargetVolume(i));
+                }
+            }
+        }
+
+        function smoothAdjustVolume(id, targetVol) {
+            const audio = document.getElementById(`audio-${id}`);
+            const state = audioPlayers[id];
+            if (!audio || !state) return;
+
+            if (state.fadeInterval) clearInterval(state.fadeInterval);
+
+            const startVol = audio.volume;
+            const diff = targetVol - startVol;
+            if (Math.abs(diff) < 0.01) {
+                audio.volume = targetVol;
+                return;
+            }
+
+            const stepVal = diff / 15;
+            let count = 0;
+            state.fadeInterval = setInterval(() => {
+                count++;
+                let nextVol = audio.volume + stepVal;
+                if (count >= 15 || (stepVal > 0 && nextVol >= targetVol) || (stepVal < 0 && nextVol <= targetVol)) {
+                    audio.volume = Math.min(1, Math.max(0, targetVol));
+                    clearInterval(state.fadeInterval);
+                } else {
+                    audio.volume = Math.min(1, Math.max(0, nextVol));
+                }
+            }, 30);
+        }
+
+        function toggleAntiDouble() {
+            isAntiDoubleEnabled = !isAntiDoubleEnabled;
+            updateAntiDoubleUI();
+            if (isAntiDoubleEnabled) {
+                showToast("Anti-Double ON: Pindah lagu otomatis crossfade halus");
+            } else {
+                showToast("Anti-Double OFF: Bisa memutar beberapa lagu bersamaan");
+            }
+        }
+
+        function updateAntiDoubleUI() {
+            const btn = document.getElementById('anti-double-btn');
+            const statusEl = document.getElementById('anti-double-status');
+            const iconEl = document.getElementById('anti-double-icon');
+            if (!btn || !statusEl || !iconEl) return;
+
+            statusEl.innerText = isAntiDoubleEnabled ? 'ON' : 'OFF';
+            if (isAntiDoubleEnabled) {
+                btn.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/70 shadow-sm shadow-cyan-950/40 transition flex items-center gap-2 cursor-pointer";
+                iconEl.className = "fas fa-exchange-alt text-cyan-400";
+            } else {
+                btn.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 transition flex items-center gap-2 cursor-pointer";
+                iconEl.className = "fas fa-exchange-alt text-slate-400";
+            }
+        }
+
+        // --- KONTROL MASTER & DUCKING ---
+        function updateMasterVolume(val) {
+            masterVolume = clampUnitVolume(val, 1.0);
+            const masterSlider = document.getElementById('master-volume');
+            const masterLabel = document.getElementById('master-volume-label');
+            if (masterSlider) masterSlider.value = masterVolume;
+            if (masterLabel) masterLabel.innerText = `${Math.round(masterVolume * 100)}%`;
+
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                const audio = document.getElementById(`audio-${i}`);
+                if (audio && !audio.paused && audioPlayers[i].status === 'playing') {
+                    audio.volume = getEffectiveTargetVolume(i);
+                }
+            }
+
+            const workspace = getCurrentWorkspace();
+            workspace.masterVolume = masterVolume;
+            saveCurrentWorkspace(workspace);
+        }
+
+        function toggleManualDuck() {
+            isManualDucked = !isManualDucked;
+            const btn = document.getElementById('mc-talk-btn');
+            if (!btn) return;
+            if (isManualDucked) {
+                btn.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 text-slate-950 border border-amber-400 transition flex items-center gap-2 cursor-pointer";
+                showToast("MC Talk Aktif: Volume BGM dikecilkan");
+            } else {
+                btn.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition flex items-center gap-2 cursor-pointer";
+                showToast("MC Talk Selesai: Volume BGM kembali normal");
+            }
+            evaluateDucking();
+        }
+
+        function toggleAutoDuck() {
+            isAutoDuckEnabled = !isAutoDuckEnabled;
+            const statusEl = document.getElementById('auto-duck-status');
+            const btn = document.getElementById('auto-duck-btn');
+            if (!statusEl || !btn) return;
+            statusEl.innerText = isAutoDuckEnabled ? 'ON' : 'OFF';
+
+            if (isAutoDuckEnabled) {
+                btn.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600/30 hover:bg-indigo-600/40 text-indigo-200 border border-indigo-500/60 transition flex items-center gap-2 cursor-pointer";
+            } else {
+                btn.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-600 transition flex items-center gap-2 cursor-pointer";
+            }
+            evaluateDucking();
+        }
+
+        function fadeOutAll() {
+            let activeCount = 0;
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                const audio = document.getElementById(`audio-${i}`);
+                if (audio && !audio.paused) {
+                    stopWithFade(i);
+                    activeCount++;
+                }
+            }
+            if (activeCount > 0) {
+                showToast(`Fade Out All: Menghentikan ${activeCount} audio aktif`);
+            } else {
+                showToast("Tidak ada audio yang sedang berputar");
+            }
+        }
+
+        function stopAllImmediate() {
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                const audio = document.getElementById(`audio-${i}`);
+                const state = audioPlayers[i];
+                if (state && state.fadeInterval) clearInterval(state.fadeInterval);
+                if (audio) {
+                    audio.pause();
+                    audio.currentTime = 0;
+                    audio.volume = 0;
+                }
+                const ind = document.getElementById(`indicator-${i}`);
+                const prog = document.getElementById(`progress-${i}`);
+                if (ind) ind.style.display = 'none';
+                if (prog) prog.style.width = '0%';
+                if (state) state.status = 'stopped';
+            }
+        }
+
+        // --- FUNGSI FADE IN (+ CROSSFADE OTOMATIS JIKA ANTI-DOUBLE ON + CEK REAL AUDIO DECODER) ---
+        function playWithFade(id) {
+            const audio = document.getElementById(`audio-${id}`);
+            const state = audioPlayers[id];
+            const rawUrl = (document.getElementById(`url-${id}`).value || '').trim();
+            const currentAttrSrc = audio.getAttribute('src') || '';
+
+            if (!rawUrl || !currentAttrSrc || rawUrl.startsWith('blob:')) {
+                setSlotFileStatus(id, 'missing');
+                showToast(`Slot #${id}: File lokal perlu dipilih ulang setelah refresh halaman.`);
+                const fileInput = document.getElementById(`file-${id}`);
+                if (fileInput) fileInput.click();
+                return;
+            }
+
+            ensureSlotDspConnected(id);
+
+            if (isAntiDoubleEnabled) {
+                for (let j = 1; j <= TOTAL_SLOTS; j++) {
+                    if (j !== id) {
+                        const otherAudio = document.getElementById(`audio-${j}`);
+                        const otherState = audioPlayers[j];
+                        if (otherAudio && (!otherAudio.paused || (otherState && otherState.status === 'fading_in'))) {
+                            stopWithFade(j);
+                        }
+                    }
+                }
+            }
+
+            if (state.fadeInterval) clearInterval(state.fadeInterval);
+            
+            if (isFinite(audio.duration) && audio.currentTime >= audio.duration) {
+                audio.currentTime = 0;
+            }
+
+            if (audio.paused) {
+                audio.volume = 0;
+                audio.play().then(() => {
+                    setSlotFileStatus(id, 'ready');
+                    document.getElementById(`indicator-${id}`).style.display = 'block';
+                    state.status = 'fading_in';
+                    if (!isAntiDoubleEnabled) {
+                        evaluateDucking();
+                    }
+
+                    state.fadeInterval = setInterval(() => {
+                        const targetVol = getEffectiveTargetVolume(id);
+                        const step = Math.max(0.01, targetVol / FADE_STEPS);
+                        let newVolume = audio.volume + step;
+
+                        if (newVolume >= targetVol) {
+                            audio.volume = targetVol;
+                            state.status = 'playing';
+                            clearInterval(state.fadeInterval);
+                        } else {
+                            audio.volume = newVolume;
+                        }
+                    }, FADE_INTERVAL_TIME);
+                }).catch(() => {
+                    document.getElementById(`indicator-${id}`).style.display = 'none';
+                    state.status = 'stopped';
+                    setSlotFileStatus(id, 'missing');
+                    showToast(`Audio Slot #${id} gagal diputar! Pilih ulang file audio.`);
+                    const fileInput = document.getElementById(`file-${id}`);
+                    if (fileInput) fileInput.click();
+                });
+            } else {
+                document.getElementById(`indicator-${id}`).style.display = 'none';
+                state.status = 'stopped';
+            }
+        }
+
+        // --- FUNGSI PAUSE (FADE OUT & HOLD) ---
+        function pauseWithFade(id) {
+            const audio = document.getElementById(`audio-${id}`);
+            const state = audioPlayers[id];
+
+            if (audio.paused && state.status !== 'fading_in') return;
+
+            if (state.fadeInterval) clearInterval(state.fadeInterval);
+            state.status = 'fading_out';
+            const step = Math.max(0.01, audio.volume / FADE_STEPS);
+
+            state.fadeInterval = setInterval(() => {
+                let newVolume = audio.volume - step;
+                if (newVolume <= 0.01) {
+                    audio.volume = 0;
+                    audio.pause();
+                    state.status = 'stopped';
+                    document.getElementById(`indicator-${id}`).style.display = 'none';
+                    clearInterval(state.fadeInterval);
+                    evaluateDucking();
+                } else {
+                    audio.volume = newVolume;
+                }
+            }, FADE_INTERVAL_TIME);
+        }
+
+        // --- FUNGSI STOP (FADE OUT & RESET) ---
+        function stopWithFade(id) {
+            const audio = document.getElementById(`audio-${id}`);
+            const state = audioPlayers[id];
+
+            if (audio.paused) {
+                audio.currentTime = 0;
+                document.getElementById(`progress-${id}`).style.width = '0%';
+                evaluateDucking();
+                return;
+            }
+
+            if (state.fadeInterval) clearInterval(state.fadeInterval);
+            state.status = 'fading_out';
+            const step = Math.max(0.01, audio.volume / FADE_STEPS);
+
+            state.fadeInterval = setInterval(() => {
+                let newVolume = audio.volume - step;
+                if (newVolume <= 0.01) {
+                    audio.volume = 0;
+                    audio.pause();
+                    audio.currentTime = 0; 
+                    state.status = 'stopped';
+                    document.getElementById(`indicator-${id}`).style.display = 'none';
+                    document.getElementById(`progress-${id}`).style.width = '0%';
+                    clearInterval(state.fadeInterval);
+                    evaluateDucking();
+                } else {
+                    audio.volume = newVolume;
+                }
+            }, FADE_INTERVAL_TIME);
+        }
+
+        // --- SEEK BAR ---
+        function seekAudio(id, event) {
+            const audio = document.getElementById(`audio-${id}`);
+            if (!audio || !isFinite(audio.duration) || audio.duration <= 0) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            const clickX = event.clientX - rect.left;
+            const ratio = Math.min(1, Math.max(0, clickX / rect.width));
+            audio.currentTime = ratio * audio.duration;
+            document.getElementById(`progress-${id}`).style.width = `${ratio * 100}%`;
+        }
+
+        // --- VOLUME & KATEGORI SLOT ---
+        function updateSlotVolume(id, val) {
+            const v = clampUnitVolume(val, 1.0);
+            const workspace = getCurrentWorkspace();
+            workspace.tracks[id].volume = v;
+            saveCurrentWorkspace(workspace);
+
+            syncSlotDuckingVisuals();
+
+            const audio = document.getElementById(`audio-${id}`);
+            if (audio && !audio.paused && audioPlayers[id].status === 'playing') {
+                audio.volume = getEffectiveTargetVolume(id);
+            }
+        }
+
+        function changeCategory(id, newCat) {
+            const card = document.getElementById(`card-${id}`);
+            Object.values(categoryStyles).forEach(st => {
+                st.border.split(' ').forEach(cls => card.classList.remove(cls));
+            });
+            const chosen = categoryStyles[newCat] || categoryStyles.umum;
+            chosen.border.split(' ').forEach(cls => card.classList.add(cls));
+            saveData(id);
+            evaluateDucking();
+        }
+
+        function toggleLoop(id) {
+            const audio = document.getElementById(`audio-${id}`);
+            const loopBtn = document.getElementById(`loop-btn-${id}`);
+            
+            audio.loop = !audio.loop;
+            
+            if (audio.loop) {
+                loopBtn.classList.replace('bg-slate-700', 'bg-indigo-600');
+                loopBtn.classList.replace('text-slate-400', 'text-white');
+                loopBtn.classList.remove('hover:bg-slate-600');
+            } else {
+                loopBtn.classList.replace('bg-indigo-600', 'bg-slate-700');
+                loopBtn.classList.replace('text-white', 'text-slate-400');
+                loopBtn.classList.add('hover:bg-slate-600');
+            }
+            saveData(id);
+        }
+
+        function updateAudioSource(id) {
+            const audio = document.getElementById(`audio-${id}`);
+            const inputUrl = document.getElementById(`url-${id}`).value.trim();
+            
+            if (!audio.paused) {
+                stopWithFade(id);
+            }
+            
+            setTimeout(() => {
+                if (audioPlayers[id]) {
+                    audioPlayers[id].corsRestricted = false;
+                }
+                audio.removeAttribute('crossorigin');
+                if (!inputUrl) {
+                    audio.removeAttribute('src');
+                    audio.load();
+                    setSlotFileStatus(id, 'empty');
+                } else {
+                    setSlotFileStatus(id, 'ready');
+                    audio.src = inputUrl;
+                    audio.load();
+                }
+            }, 100);
+        }
+
+        function loadLocalFile(id, inputElement) {
+            if (inputElement.files && inputElement.files[0]) {
+                const file = inputElement.files[0];
+                const objectUrl = URL.createObjectURL(file);
+                
+                const urlInput = document.getElementById(`url-${id}`);
+                urlInput.value = file.name;
+                
+                const audio = document.getElementById(`audio-${id}`);
+                if (audioPlayers[id]) {
+                    audioPlayers[id].corsRestricted = false;
+                }
+                audio.removeAttribute('crossorigin');
+                audio.src = objectUrl;
+                audio.load();
+                setSlotFileStatus(id, 'ready');
+                
+                saveData(id);
+                showToast(`File "${file.name}" siap diputar di slot #${id}`);
+            }
+        }
+
+        function saveData(id) {
+            const titleEl = document.getElementById(`title-${id}`);
+            let title = titleEl.textContent.replace(/\s+/g, ' ').trim();
+            if (!title) {
+                title = "[Isi Nama Lagu]";
+            }
+            titleEl.textContent = title;
+
+            const url = document.getElementById(`url-${id}`).value;
+            const category = document.getElementById(`category-${id}`).value;
+            const workspace = getCurrentWorkspace();
+            const existingVol = (workspace.tracks && workspace.tracks[id]) ? workspace.tracks[id].volume : 1.0;
+            const isLooping = document.getElementById(`audio-${id}`).loop;
+
+            workspace.tracks[id] = { name: title, url, category, volume: clampUnitVolume(existingVol, 1.0), isLooping };
+            saveCurrentWorkspace(workspace);
+        }
+
+        // ==========================================
+        // MANAJEMEN PRESET JSON (ANTI-TIMPA & HAPUS AMAN)
+        // ==========================================
+        function generateUniquePresetName(baseName) {
+            const cleanBase = (baseName || 'Preset Satya Audio').trim();
+            const existingNames = Object.values(savedPresets).map(p => p.name.toLowerCase());
+            if (!existingNames.includes(cleanBase.toLowerCase())) {
+                return cleanBase;
+            }
+            let counter = 2;
+            while (existingNames.includes(`${cleanBase} (${counter})`.toLowerCase())) {
+                counter++;
+            }
+            return `${cleanBase} (${counter})`;
+        }
+
+        function openSavePresetModal() {
+            const modal = document.getElementById('save-preset-modal');
+            const input = document.getElementById('new-preset-name');
+            const defaultName = `Rundown Acara ${Object.keys(savedPresets).length + 1}`;
+            input.value = generateUniquePresetName(defaultName);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            input.focus();
+            input.select();
+        }
+
+        function closeSavePresetModal() {
+            const modal = document.getElementById('save-preset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmSaveNewPreset() {
+            const rawName = document.getElementById('new-preset-name').value.trim();
+            if (!rawName) {
+                showToast("Nama preset tidak boleh kosong!");
+                return;
+            }
+            const uniqueName = generateUniquePresetName(rawName);
+            const workspace = getCurrentWorkspace();
+            const newId = 'preset_' + Date.now();
+
+            savedPresets[newId] = {
+                id: newId,
+                name: uniqueName,
+                masterVolume: clampUnitVolume(workspace.masterVolume, 1.0),
+                tracks: sanitizeTracksObject(workspace.tracks)
+            };
+
+            localStorage.setItem(STORAGE_PRESETS_KEY, JSON.stringify(savedPresets));
+            activePresetId = newId;
+            localStorage.setItem(STORAGE_ACTIVE_ID_KEY, activePresetId);
+
+            renderPresetDropdown();
+            closeSavePresetModal();
+            showToast(`Preset "${uniqueName}" disimpan terpisah tanpa menimpa preset lain!`);
+        }
+
+        function updateCurrentPreset() {
+            if (activePresetId === 'workspace_default' || !savedPresets[activePresetId]) return;
+            const workspace = getCurrentWorkspace();
+            savedPresets[activePresetId].masterVolume = clampUnitVolume(workspace.masterVolume, 1.0);
+            savedPresets[activePresetId].tracks = sanitizeTracksObject(workspace.tracks);
+            localStorage.setItem(STORAGE_PRESETS_KEY, JSON.stringify(savedPresets));
+            showToast(`Perubahan pada preset "${savedPresets[activePresetId].name}" disimpan.`);
+        }
+
+        function switchPreset(presetId) {
+            stopAllImmediate();
+            activePresetId = presetId;
+            localStorage.setItem(STORAGE_ACTIVE_ID_KEY, activePresetId);
+
+            if (presetId === 'workspace_default') {
+                const emptyWs = { masterVolume: 1.0, tracks: createEmptyTracks() };
+                saveCurrentWorkspace(emptyWs);
+                buildBoardUI();
+                renderPresetDropdown();
+                showToast("Beralih ke Board Kosong (Default)");
+                return;
+            }
+
+            const preset = savedPresets[presetId];
+            if (preset) {
+                const ws = {
+                    masterVolume: clampUnitVolume(preset.masterVolume, 1.0),
+                    tracks: sanitizeTracksObject(preset.tracks)
+                };
+                saveCurrentWorkspace(ws);
+                buildBoardUI();
+                renderPresetDropdown();
+                showToast(`Memuat preset "${preset.name}"`);
+            }
+        }
+
+        function exportJSON() {
+            const workspace = getCurrentWorkspace();
+            const presetName = (activePresetId !== 'workspace_default' && savedPresets[activePresetId])
+                ? savedPresets[activePresetId].name
+                : 'Satya-Audio-Board';
+
+            const payload = {
+                app: "Satya Audio Board",
+                presetName: presetName,
+                exportedAt: new Date().toISOString(),
+                masterVolume: clampUnitVolume(workspace.masterVolume, 1.0),
+                tracks: sanitizeTracksObject(workspace.tracks)
+            };
+
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const safeFilename = presetName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'satya-audio-board';
+            a.href = url;
+            a.download = `${safeFilename}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast(`File "${safeFilename}.json" berhasil di-export!`);
+        }
+
+        function importJSON(inputElement) {
+            const file = inputElement.files && inputElement.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || typeof parsed !== 'object' || !parsed.tracks) {
+                        showToast("Format file JSON tidak valid untuk Satya Audio Board!");
+                        return;
+                    }
+
+                    stopAllImmediate();
+
+                    const normalizedTracks = sanitizeTracksObject(parsed.tracks);
+                    const importedMaster = clampUnitVolume(parsed.masterVolume, 1.0);
+
+                    const rawBaseName = parsed.presetName || file.name.replace(/\.json$/i, '') || 'Import JSON';
+                    const uniqueName = generateUniquePresetName(rawBaseName);
+                    const newId = 'preset_' + Date.now();
+
+                    savedPresets[newId] = {
+                        id: newId,
+                        name: uniqueName,
+                        masterVolume: importedMaster,
+                        tracks: normalizedTracks
+                    };
+
+                    localStorage.setItem(STORAGE_PRESETS_KEY, JSON.stringify(savedPresets));
+                    activePresetId = newId;
+                    localStorage.setItem(STORAGE_ACTIVE_ID_KEY, activePresetId);
+
+                    saveCurrentWorkspace({
+                        masterVolume: importedMaster,
+                        tracks: sanitizeTracksObject(normalizedTracks)
+                    });
+
+                    buildBoardUI();
+                    renderPresetDropdown();
+                    showToast(`JSON diimpor sebagai "${uniqueName}" (preset lama tetap aman!)`);
+                } catch (err) {
+                    showToast("Gagal membaca file JSON! Pastikan isi file benar.");
+                } finally {
+                    inputElement.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // --- SISTEM PENGAMAN GANDA UNTUK HAPUS JSON ---
+        function toggleDeleteSafety() {
+            isDeleteUnlocked = !isDeleteUnlocked;
+            updateDeleteSafetyUI();
+        }
+
+        function updateDeleteSafetyUI() {
+            const lockBtn = document.getElementById('safety-lock-btn');
+            const lockIcon = document.getElementById('safety-lock-icon');
+            const lockText = document.getElementById('safety-lock-text');
+            const deleteBtn = document.getElementById('delete-json-btn');
+            if (!lockBtn || !deleteBtn) return;
+
+            if (isDeleteUnlocked) {
+                lockBtn.className = "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/70 transition flex items-center gap-1.5 cursor-pointer";
+                lockIcon.className = "fas fa-lock-open";
+                lockText.innerText = "Pengaman: TERBUKA";
+
+                deleteBtn.disabled = false;
+                deleteBtn.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white border border-rose-500 shadow-sm cursor-pointer transition flex items-center gap-1.5";
+                deleteBtn.title = "Klik untuk menghapus data JSON saat ini";
+            } else {
+                lockBtn.className = "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-700/50 transition flex items-center gap-1.5 cursor-pointer";
+                lockIcon.className = "fas fa-lock";
+                lockText.innerText = "Pengaman: TERKUNCI";
+
+                deleteBtn.disabled = true;
+                deleteBtn.className = "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-950/40 text-rose-400/40 border border-rose-900/30 cursor-not-allowed transition flex items-center gap-1.5";
+                deleteBtn.title = "Buka kunci pengaman di sebelah kiri untuk mengaktifkan hapus";
+            }
+        }
+
+        function openDeleteModal() {
+            if (!isDeleteUnlocked) {
+                showToast("Buka kunci pengaman terlebih dahulu sebelum menghapus!");
+                return;
+            }
+
+            const targetNameEl = document.getElementById('delete-target-name');
+            const targetDetailEl = document.getElementById('delete-target-detail');
+            const workspace = getCurrentWorkspace();
+
+            let filledCount = 0;
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                const t = workspace.tracks[i];
+                if (t && (t.url || (t.name && t.name !== "[Isi Nama Lagu]"))) {
+                    filledCount++;
+                }
+            }
+
+            if (activePresetId !== 'workspace_default' && savedPresets[activePresetId]) {
+                targetNameEl.innerText = `Preset JSON: "${savedPresets[activePresetId].name}"`;
+                targetDetailEl.innerText = `Berisi ${filledCount} dari 21 slot terisi. Preset ini akan dihapus permanen dari daftar dan board dikosongkan.`;
+            } else {
+                targetNameEl.innerText = `Draft Aktif / Board Saat Ini`;
+                targetDetailEl.innerText = `Berisi ${filledCount} dari 21 slot terisi. Seluruh slot akan dikosongkan kembali ke "[Isi Nama Lagu]".`;
+            }
+
+            const checkbox = document.getElementById('confirm-delete-checkbox');
+            checkbox.checked = false;
+            toggleFinalDeleteButton();
+
+            const modal = document.getElementById('delete-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            const modal = document.getElementById('delete-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            isDeleteUnlocked = false;
+            updateDeleteSafetyUI();
+        }
+
+        function toggleFinalDeleteButton() {
+            const checked = document.getElementById('confirm-delete-checkbox').checked;
+            const finalBtn = document.getElementById('final-delete-btn');
+            if (!finalBtn) return;
+
+            if (checked) {
+                finalBtn.disabled = false;
+                finalBtn.className = "px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white border border-rose-500 cursor-pointer transition shadow-lg shadow-rose-900/40";
+            } else {
+                finalBtn.disabled = true;
+                finalBtn.className = "px-4 py-2 rounded-xl text-xs font-bold bg-rose-950/60 text-rose-400/50 border border-rose-900/50 cursor-not-allowed transition";
+            }
+        }
+
+        function executeDeleteJSON() {
+            if (!isDeleteUnlocked || !document.getElementById('confirm-delete-checkbox').checked) return;
+
+            stopAllImmediate();
+
+            let deletedLabel = "Draft Board";
+            if (activePresetId !== 'workspace_default' && savedPresets[activePresetId]) {
+                deletedLabel = `Preset "${savedPresets[activePresetId].name}"`;
+                delete savedPresets[activePresetId];
+                localStorage.setItem(STORAGE_PRESETS_KEY, JSON.stringify(savedPresets));
+            }
+
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                localStorage.removeItem(`track_${i}`);
+            }
+
+            activePresetId = 'workspace_default';
+            localStorage.setItem(STORAGE_ACTIVE_ID_KEY, activePresetId);
+
+            const cleanWorkspace = { masterVolume: 1.0, tracks: createEmptyTracks() };
+            saveCurrentWorkspace(cleanWorkspace);
+
+            buildBoardUI();
+            renderPresetDropdown();
+            closeDeleteModal();
+            showToast(`${deletedLabel} berhasil dihapus dan board telah dikosongkan.`);
+        }
+
+        // --- REAL-TIME FOH CLOCK / STOPWATCH + KALIBRASI ATOMIC INTERNET & MANUAL ---
+        const STORAGE_TIME_CFG_KEY = 'satya_foh_time_cfg_v2';
+        let isStopwatchMode = false;
+        let stopwatchSeconds = 0;
+        let stopwatchRunning = true; // Show Timer selalu berjalan terus di latar belakang
+
+        let fohTzOffsetHours = 7;
+        let fohAnchorUtcMs = Date.now();
+        let fohAnchorPerfMs = performance.now();
+        let fohTimeSource = 'LOCAL';
+        let fohProviderName = '';
+
+        function initTimeCalibration() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_TIME_CFG_KEY));
+                if (saved) {
+                    if (typeof saved.tzOffsetHours === 'number') {
+                        fohTzOffsetHours = saved.tzOffsetHours;
+                    }
+                    if (typeof saved.osOffsetMs === 'number' && saved.source === 'MANUAL') {
+                        fohAnchorUtcMs = Date.now() + saved.osOffsetMs;
+                        fohAnchorPerfMs = performance.now();
+                        fohTimeSource = 'MANUAL';
+                        fohProviderName = 'Kalibrasi HP';
+                    }
+                }
+            } catch (e) {}
+
+            const tzSelect = document.getElementById('foh-timezone-select');
+            if (tzSelect) tzSelect.value = String(fohTzOffsetHours);
+            updateTimeSyncBadge();
+
+            syncInternetTime(true);
+
+            setInterval(() => {
+                if (fohTimeSource !== 'MANUAL') {
+                    syncInternetTime(true);
+                }
+            }, 60000);
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && fohTimeSource !== 'MANUAL') {
+                    syncInternetTime(true);
+                }
+            });
+        }
+
+        function getCalibratedUtcMs() {
+            return fohAnchorUtcMs + (performance.now() - fohAnchorPerfMs);
+        }
+
+        function getFormattedFohTime() {
+            const zonedMs = getCalibratedUtcMs() + (fohTzOffsetHours * 3600 * 1000);
+            const d = new Date(zonedMs);
+            const h = String(d.getUTCHours()).padStart(2, '0');
+            const m = String(d.getUTCMinutes()).padStart(2, '0');
+            const s = String(d.getUTCSeconds()).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function getTzShortName() {
+            if (fohTzOffsetHours === 8) return 'WITA';
+            if (fohTzOffsetHours === 9) return 'WIT';
+            return 'WIB';
+        }
+
+        function saveTimeConfig() {
+            const estimatedOsOffset = getCalibratedUtcMs() - Date.now();
+            localStorage.setItem(STORAGE_TIME_CFG_KEY, JSON.stringify({
+                tzOffsetHours: fohTzOffsetHours,
+                osOffsetMs: estimatedOsOffset,
+                source: fohTimeSource
+            }));
+        }
+
+        function updateTimeSyncBadge() {
+            const badge = document.getElementById('foh-sync-badge');
+            const modalSrc = document.getElementById('modal-foh-source');
+            const tzName = getTzShortName();
+
+            if (badge) {
+                if (fohTimeSource === 'NTP') {
+                    badge.innerText = `LIVE ${tzName}`;
+                    badge.className = 'text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 whitespace-nowrap';
+                } else if (fohTimeSource === 'MANUAL') {
+                    badge.innerText = `CAL ${tzName}`;
+                    badge.className = 'text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 whitespace-nowrap';
+                } else {
+                    badge.innerText = `${tzName}`;
+                    badge.className = 'text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/40 whitespace-nowrap';
+                }
+            }
+
+            if (modalSrc) {
+                if (fohTimeSource === 'NTP') {
+                    modalSrc.innerText = `Internet Atomic (${fohProviderName || 'Online'})`;
+                    modalSrc.className = 'text-xs font-mono font-semibold text-emerald-400 mt-1';
+                } else if (fohTimeSource === 'MANUAL') {
+                    modalSrc.innerText = `Kalibrasi Manual (${tzName})`;
+                    modalSrc.className = 'text-xs font-mono font-semibold text-cyan-400 mt-1';
+                } else {
+                    modalSrc.innerText = 'Jam Sistem Perangkat (Offline)';
+                    modalSrc.className = 'text-xs font-mono font-semibold text-amber-400 mt-1';
+                }
+            }
+        }
+
+        function probeHttpDateServer(url, providerName) {
+            return new Promise((resolve, reject) => {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 3500);
+                const t0 = performance.now();
+
+                fetch(url, { method: 'HEAD', cache: 'no-store', signal: controller.signal })
+                    .then(res => {
+                        const t1 = performance.now();
+                        clearTimeout(timer);
+                        const dateHeader = res.headers.get('Date');
+                        if (!dateHeader) return reject(new Error('No Date Header'));
+                        const serverMs = Date.parse(dateHeader);
+                        if (isNaN(serverMs)) return reject(new Error('Invalid Date'));
+                        const rtt = t1 - t0;
+                        resolve({
+                            utcMs: serverMs + (rtt / 2) + 500,
+                            perfMs: t1,
+                            provider: providerName
+                        });
+                    })
+                    .catch(err => {
+                        clearTimeout(timer);
+                        reject(err);
+                    });
+            });
+        }
+
+        function probeJsonTimeServer(url, providerName) {
+            return new Promise((resolve, reject) => {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 3800);
+                const t0 = performance.now();
+
+                fetch(url, { cache: 'no-store', signal: controller.signal })
+                    .then(res => {
+                        const t1 = performance.now();
+                        clearTimeout(timer);
+                        if (!res.ok) return reject(new Error('HTTP error'));
+                        return res.json().then(data => ({ data, t1 }));
+                    })
+                    .then(({ data, t1 }) => {
+                        const isoStr = data.dateTime || data.utc_datetime || data.datetime;
+                        if (!isoStr) return reject(new Error('No datetime'));
+                        const parsedStr = /(Z|[+-]\d{2}:\d{2})$/.test(isoStr) ? isoStr : `${isoStr}Z`;
+                        const serverMs = Date.parse(parsedStr);
+                        if (isNaN(serverMs)) return reject(new Error('Invalid ISO'));
+                        const rtt = t1 - t0;
+                        resolve({
+                            utcMs: serverMs + (rtt / 2),
+                            perfMs: t1,
+                            provider: providerName
+                        });
+                    })
+                    .catch(err => {
+                        clearTimeout(timer);
+                        reject(err);
+                    });
+            });
+        }
+
+        async function syncInternetTime(silent = false) {
+            const syncIcon = document.getElementById('foh-sync-icon');
+            if (syncIcon) syncIcon.classList.add('fa-spin');
+
+            const probes = [
+                probeJsonTimeServer('https://timeapi.io/api/Time/current/zone?timeZone=UTC', 'TimeAPI Atomic'),
+                probeJsonTimeServer('https://worldtimeapi.org/api/timezone/Etc/UTC', 'WorldTime NTP'),
+                probeHttpDateServer('https://www.cloudflare.com/cdn-cgi/trace', 'Cloudflare Edge'),
+                probeHttpDateServer('https://api.github.com', 'GitHub Time')
+            ];
+
+            try {
+                const result = await new Promise((resolve, reject) => {
+                    let failures = 0;
+                    probes.forEach(p => {
+                        p.then(resolve).catch(() => {
+                            failures++;
+                            if (failures === probes.length) reject(new Error('All unreachable'));
+                        });
+                    });
+                });
+
+                fohAnchorUtcMs = result.utcMs;
+                fohAnchorPerfMs = result.perfMs;
+                fohTimeSource = 'NTP';
+                fohProviderName = result.provider;
+
+                updateTimeSyncBadge();
+                updateFohClock();
+                if (!silent) {
+                    showToast(`Jam FOH tersinkron presisi (${getFormattedFohTime()} ${getTzShortName()})`);
+                }
+            } catch (e) {
+                if (fohTimeSource !== 'MANUAL') {
+                    fohTimeSource = 'LOCAL';
+                    updateTimeSyncBadge();
+                }
+                if (!silent) {
+                    showToast('Koneksi internet offline — gunakan kalibrasi manual dengan jam HP.');
+                }
+            } finally {
+                if (syncIcon) syncIcon.classList.remove('fa-spin');
+            }
+        }
+
+        function openTimeSyncModal() {
+            const modal = document.getElementById('time-sync-modal');
+            const input = document.getElementById('manual-foh-time-input');
+            const tzSelect = document.getElementById('foh-timezone-select');
+            if (tzSelect) tzSelect.value = String(fohTzOffsetHours);
+            if (input) input.value = getFormattedFohTime();
+            updateTimeSyncBadge();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTimeSyncModal() {
+            const modal = document.getElementById('time-sync-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function changeFohTimezone(val) {
+            fohTzOffsetHours = parseInt(val, 10) || 7;
+            saveTimeConfig();
+            updateTimeSyncBadge();
+            updateFohClock();
+            showToast(`Zona waktu FOH diatur ke ${getTzShortName()} (UTC+${fohTzOffsetHours})`);
+        }
+
+        function applyManualTimeCalibration() {
+            const input = document.getElementById('manual-foh-time-input');
+            if (!input || !input.value) {
+                showToast('Masukkan jam yang sesuai terlebih dahulu!');
+                return;
+            }
+            const parts = input.value.split(':');
+            const targetH = parseInt(parts[0], 10) || 0;
+            const targetM = parseInt(parts[1], 10) || 0;
+            const targetS = parseInt(parts[2], 10) || 0;
+
+            const currentZoned = new Date(getCalibratedUtcMs() + (fohTzOffsetHours * 3600 * 1000));
+            const desiredZonedUtc = Date.UTC(
+                currentZoned.getUTCFullYear(),
+                currentZoned.getUTCMonth(),
+                currentZoned.getUTCDate(),
+                targetH,
+                targetM,
+                targetS,
+                0
+            );
+
+            fohAnchorUtcMs = desiredZonedUtc - (fohTzOffsetHours * 3600 * 1000);
+            fohAnchorPerfMs = performance.now();
+            fohTimeSource = 'MANUAL';
+            fohProviderName = 'Kalibrasi HP';
+
+            saveTimeConfig();
+            updateTimeSyncBadge();
+            updateFohClock();
+            showToast(`Jam FOH dikalibrasi manual ke ${getFormattedFohTime()} ${getTzShortName()}`);
+        }
+
+        function nudgeFohClock(deltaSeconds) {
+            fohAnchorUtcMs += deltaSeconds * 1000;
+            if (fohTimeSource === 'LOCAL') {
+                fohTimeSource = 'MANUAL';
+                fohProviderName = 'Kalibrasi Manual';
+            }
+            saveTimeConfig();
+            updateTimeSyncBadge();
+            updateFohClock();
+            const input = document.getElementById('manual-foh-time-input');
+            if (input) input.value = getFormattedFohTime();
+        }
+
+        function updateFohClock() {
+            const display = document.getElementById('foh-clock-display');
+            const modalPreview = document.getElementById('modal-foh-preview');
+            const formattedLiveTime = getFormattedFohTime();
+
+            if (modalPreview) {
+                modalPreview.innerText = `${formattedLiveTime} ${getTzShortName()}`;
+            }
+            if (!display) return;
+
+            if (!isStopwatchMode) {
+                display.innerText = formattedLiveTime;
+            } else {
+                const hrs = Math.floor(stopwatchSeconds / 3600);
+                const mins = Math.floor((stopwatchSeconds % 3600) / 60);
+                const secs = stopwatchSeconds % 60;
+                display.innerText = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+        }
+
+        function toggleClockMode() {
+            isStopwatchMode = !isStopwatchMode;
+            const label = document.getElementById('foh-clock-label');
+            const icon = document.getElementById('foh-clock-icon');
+            const iconBox = document.getElementById('foh-icon-box');
+            if (isStopwatchMode) {
+                label.innerText = 'SHOW TIMER';
+                label.classList.replace('text-slate-300', 'text-amber-300');
+                icon.className = 'fas fa-stopwatch text-amber-400 text-base';
+                if (iconBox) iconBox.className = 'w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center flex-shrink-0';
+                showToast('Show Timer aktif (Waktu terus berjalan • Klik 2x untuk reset)');
+            } else {
+                label.innerText = 'FOH TIME';
+                label.classList.replace('text-amber-300', 'text-slate-300');
+                icon.className = 'far fa-clock text-cyan-400 text-base';
+                if (iconBox) iconBox.className = 'w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center flex-shrink-0';
+            }
+            updateFohClock();
+        }
+
+        function resetShowStopwatch() {
+            if (isStopwatchMode) {
+                stopwatchSeconds = 0;
+                updateFohClock();
+                showToast('Show Timer di-reset ke 00:00:00');
+            }
+        }
+
+        setInterval(() => {
+            if (stopwatchRunning) stopwatchSeconds++;
+            updateFohClock();
+        }, 1000);
+
+        // =========================================================================
+        // REAL WEB AUDIO DSP ENGINE: 8-BAND EQUALIZER, BASS/TREBLE, LIMITER & FFT
+        // =========================================================================
+        const STORAGE_DSP_KEY = 'satya_audio_dsp_cfg_v1';
+        const EQ_FREQUENCIES = [31, 62, 125, 250, 500, 1000, 2000, 4000];
+        const EQ_LABELS = ['31', '62', '125', '250', '500', '1K', '2K', '4K'];
+
+        const EQ_PRESETS = {
+            flat: {
+                label: 'DATAR',
+                preamp: 0,
+                bands: [0, 0, 0, 0, 0, 0, 0, 0],
+                bass: 0,
+                treble: 0
+            },
+            mc_clear: {
+                label: 'MC JERNIH',
+                preamp: 1.0,
+                bands: [-4, -2, 0, 1.5, 3, 4.5, 4, 2.5],
+                bass: 0,
+                treble: 30
+            },
+            bass_boost: {
+                label: 'BASS BOOST',
+                preamp: -1.5,
+                bands: [6, 5, 3, 0, -1, 0, 1.5, 2.5],
+                bass: 55,
+                treble: 15
+            },
+            live_hall: {
+                label: 'LIVE EVENT',
+                preamp: 0.5,
+                bands: [4, 3, 1, -1.5, 0, 2, 3.5, 4.5],
+                bass: 30,
+                treble: 35
+            }
+        };
+
+        let dspState = {
+            enabled: true,
+            preset: 'flat',
+            preamp: 0,
+            bands: [0, 0, 0, 0, 0, 0, 0, 0],
+            bass: 0,
+            treble: 0,
+            limiter: true,
+            pan: 0
+        };
+
+        let audioCtx = null;
+        let dspPreampNode = null;
+        let dspEqFilters = [];
+        let bassBoostFilter = null;
+        let trebleFilter = null;
+        let limiterNode = null;
+        let stereoPannerNode = null;
+        let dspAnalyserNode = null;
+        let spectrumFreqData = null;
+
+        function initDspState() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_DSP_KEY));
+                if (saved && Array.isArray(saved.bands) && saved.bands.length === 8) {
+                    dspState = { ...dspState, ...saved };
+                }
+            } catch (e) {}
+
+            buildEqBandsUI();
+            syncEqControlsUI();
+        }
+
+        function saveDspState() {
+            localStorage.setItem(STORAGE_DSP_KEY, JSON.stringify(dspState));
+        }
+
+        function initWebAudioGraph() {
+            if (audioCtx) return;
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return;
+
+            audioCtx = new AudioContextClass();
+            dspPreampNode = audioCtx.createGain();
+
+            dspEqFilters = EQ_FREQUENCIES.map((freq) => {
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'peaking';
+                filter.frequency.value = freq;
+                filter.Q.value = 1.4;
+                filter.gain.value = 0;
+                return filter;
+            });
+
+            bassBoostFilter = audioCtx.createBiquadFilter();
+            bassBoostFilter.type = 'lowshelf';
+            bassBoostFilter.frequency.value = 85;
+            bassBoostFilter.gain.value = 0;
+
+            trebleFilter = audioCtx.createBiquadFilter();
+            trebleFilter.type = 'highshelf';
+            trebleFilter.frequency.value = 7500;
+            trebleFilter.gain.value = 0;
+
+            limiterNode = audioCtx.createDynamicsCompressor();
+            limiterNode.threshold.value = -3;
+            limiterNode.knee.value = 6;
+            limiterNode.ratio.value = 12;
+            limiterNode.attack.value = 0.003;
+            limiterNode.release.value = 0.15;
+
+            stereoPannerNode = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+
+            dspAnalyserNode = audioCtx.createAnalyser();
+            dspAnalyserNode.fftSize = 256;
+            dspAnalyserNode.smoothingTimeConstant = 0.78;
+            spectrumFreqData = new Uint8Array(dspAnalyserNode.frequencyBinCount);
+
+            let currentNode = dspPreampNode;
+            dspEqFilters.forEach(filter => {
+                currentNode.connect(filter);
+                currentNode = filter;
+            });
+            currentNode.connect(bassBoostFilter);
+            bassBoostFilter.connect(trebleFilter);
+            trebleFilter.connect(limiterNode);
+
+            if (stereoPannerNode) {
+                limiterNode.connect(stereoPannerNode);
+                stereoPannerNode.connect(dspAnalyserNode);
+            } else {
+                limiterNode.connect(dspAnalyserNode);
+            }
+            dspAnalyserNode.connect(audioCtx.destination);
+
+            const khz = (audioCtx.sampleRate / 1000).toFixed(1).replace('.0', '');
+            const hwHeader = document.getElementById('header-sample-rate');
+            const hwModal = document.getElementById('modal-dsp-hw-info');
+            if (hwHeader) hwHeader.innerText = `${khz} kHz • 32-BIT DSP`;
+            if (hwModal) hwModal.innerText = `WEB AUDIO DSP ENGINE • ${khz} kHz 32-BIT STEREO`;
+
+            applyDspParamsToAudioNodes();
+        }
+
+        function ensureSlotDspConnected(id) {
+            try {
+                const audio = document.getElementById(`audio-${id}`);
+                const state = audioPlayers[id];
+                if (!audio || !state || state.corsRestricted) return;
+
+                const currentSrc = audio.currentSrc || audio.getAttribute('src') || '';
+                const isExternalUrl = /^https?:\/\//i.test(currentSrc) && !currentSrc.startsWith(window.location.origin);
+                if (isExternalUrl && !audio.crossOrigin) {
+                    state.corsRestricted = true;
+                    return;
+                }
+
+                initWebAudioGraph();
+                if (!audioCtx) return;
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+                if (!state.mediaSource) {
+                    state.mediaSource = audioCtx.createMediaElementSource(audio);
+                    state.mediaSource.connect(dspPreampNode);
+                }
+            } catch (e) {}
+        }
+
+        function applyDspParamsToAudioNodes() {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+
+            if (!dspState.enabled) {
+                dspPreampNode.gain.setTargetAtTime(1.0, now, 0.02);
+                dspEqFilters.forEach(f => f.gain.setTargetAtTime(0, now, 0.02));
+                bassBoostFilter.gain.setTargetAtTime(0, now, 0.02);
+                trebleFilter.gain.setTargetAtTime(0, now, 0.02);
+            } else {
+                const preampLinear = Math.pow(10, dspState.preamp / 20);
+                dspPreampNode.gain.setTargetAtTime(preampLinear, now, 0.02);
+
+                dspEqFilters.forEach((f, idx) => {
+                    f.gain.setTargetAtTime(dspState.bands[idx] || 0, now, 0.02);
+                });
+
+                bassBoostFilter.gain.setTargetAtTime((dspState.bass / 100) * 12, now, 0.02);
+                trebleFilter.gain.setTargetAtTime((dspState.treble / 100) * 12, now, 0.02);
+            }
+
+            if (limiterNode) {
+                if (dspState.limiter) {
+                    limiterNode.threshold.setTargetAtTime(-3, now, 0.02);
+                    limiterNode.ratio.setTargetAtTime(12, now, 0.02);
+                } else {
+                    limiterNode.threshold.setTargetAtTime(0, now, 0.02);
+                    limiterNode.ratio.setTargetAtTime(1, now, 0.02);
+                }
+            }
+
+            if (stereoPannerNode) {
+                stereoPannerNode.pan.setTargetAtTime(dspState.pan || 0, now, 0.02);
+            }
+        }
+
+        function buildEqBandsUI() {
+            const containerEl = document.getElementById('eq-bands-container');
+            if (!containerEl) return;
+            containerEl.innerHTML = '';
+
+            EQ_LABELS.forEach((label, idx) => {
+                const col = document.createElement('div');
+                col.className = 'flex flex-col items-center justify-between py-1';
+                col.innerHTML = `
+                    <div class="relative h-36 w-7 flex items-center justify-center">
+                        <div class="w-1.5 h-32 bg-slate-800 rounded-full overflow-hidden flex flex-col justify-end">
+                            <div id="eq-fill-band-${idx}" class="w-full bg-emerald-400 shadow-[0_0_8px_#34d399] transition-all duration-75" style="height: 50%"></div>
+                        </div>
+                        <input type="range" id="eq-slider-band-${idx}" min="-12" max="12" step="0.5" value="0" class="eq-vertical-slider absolute" oninput="updateEqBand(${idx}, this.value)">
+                    </div>
+                    <div class="text-center mt-2">
+                        <div class="text-xs font-bold text-slate-200">${label}</div>
+                        <div id="eq-val-band-${idx}" class="text-[11px] font-mono text-emerald-400">0,0</div>
+                    </div>
+                `;
+                containerEl.appendChild(col);
+            });
+        }
+
+        function formatDbComma(val) {
+            const num = parseFloat(val) || 0;
+            return num.toFixed(1).replace('.', ',');
+        }
+
+        function syncEqControlsUI() {
+            const preampSlider = document.getElementById('eq-slider-preamp');
+            const preampFill = document.getElementById('eq-fill-preamp');
+            const preampVal = document.getElementById('eq-val-preamp');
+            if (preampSlider) {
+                preampSlider.value = dspState.preamp;
+                if (preampFill) preampFill.style.height = `${((dspState.preamp + 12) / 24) * 100}%`;
+                if (preampVal) preampVal.innerText = formatDbComma(dspState.preamp);
+            }
+
+            dspState.bands.forEach((gainDb, idx) => {
+                const s = document.getElementById(`eq-slider-band-${idx}`);
+                const f = document.getElementById(`eq-fill-band-${idx}`);
+                const v = document.getElementById(`eq-val-band-${idx}`);
+                if (s && f && v) {
+                    s.value = gainDb;
+                    f.style.height = `${((gainDb + 12) / 24) * 100}%`;
+                    v.innerText = formatDbComma(gainDb);
+                }
+            });
+
+            const bassSlider = document.getElementById('tone-bass-slider');
+            const bassLabel = document.getElementById('tone-bass-label');
+            const bassNeedle = document.getElementById('knob-bass-needle');
+            if (bassSlider) {
+                bassSlider.value = dspState.bass;
+                if (bassLabel) bassLabel.innerText = `${dspState.bass}%`;
+                if (bassNeedle) bassNeedle.style.transform = `rotate(${-135 + (dspState.bass / 100) * 270}deg)`;
+            }
+
+            const trebleSlider = document.getElementById('tone-treble-slider');
+            const trebleLabel = document.getElementById('tone-treble-label');
+            const trebleNeedle = document.getElementById('knob-treble-needle');
+            if (trebleSlider) {
+                trebleSlider.value = dspState.treble;
+                if (trebleLabel) trebleLabel.innerText = `${dspState.treble}%`;
+                if (trebleNeedle) trebleNeedle.style.transform = `rotate(${-135 + (dspState.treble / 100) * 270}deg)`;
+            }
+
+            const limBtn = document.getElementById('limiter-toggle-btn');
+            if (limBtn) {
+                if (dspState.limiter) {
+                    limBtn.innerText = 'AKTIF';
+                    limBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600/25 text-emerald-300 border border-emerald-500/60 transition cursor-pointer';
+                } else {
+                    limBtn.innerText = 'NONAKTIF';
+                    limBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-400 border border-slate-600 transition cursor-pointer';
+                }
+            }
+
+            const panSlider = document.getElementById('stereo-pan-slider');
+            const panLabel = document.getElementById('stereo-pan-label');
+            if (panSlider && panLabel) {
+                panSlider.value = dspState.pan;
+                if (Math.abs(dspState.pan) < 0.02) {
+                    panLabel.innerText = 'CENTER';
+                } else if (dspState.pan < 0) {
+                    panLabel.innerText = `L ${Math.round(Math.abs(dspState.pan) * 100)}%`;
+                } else {
+                    panLabel.innerText = `R ${Math.round(dspState.pan * 100)}%`;
+                }
+            }
+
+            const equBtn = document.getElementById('dsp-master-toggle-btn');
+            if (equBtn) {
+                if (dspState.enabled) {
+                    equBtn.innerText = 'Equ: ON';
+                    equBtn.className = 'px-3.5 py-2 rounded-full text-xs font-bold bg-emerald-600/25 text-emerald-300 border border-emerald-500/60 transition cursor-pointer';
+                } else {
+                    equBtn.innerText = 'Equ: OFF';
+                    equBtn.className = 'px-3.5 py-2 rounded-full text-xs font-bold bg-slate-800 text-slate-400 border border-slate-600 transition cursor-pointer';
+                }
+            }
+
+            const presetSelect = document.getElementById('eq-preset-select');
+            if (presetSelect) {
+                presetSelect.value = dspState.preset || 'flat';
+            }
+
+            const headerBadge = document.getElementById('header-eq-badge');
+            if (headerBadge) {
+                if (!dspState.enabled) {
+                    headerBadge.innerText = 'EQ: BYPASS';
+                    headerBadge.className = 'text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 whitespace-nowrap';
+                } else {
+                    const presetObj = EQ_PRESETS[dspState.preset];
+                    const badgeLabel = presetObj ? presetObj.label : 'CUSTOM';
+                    headerBadge.innerText = `EQ: ${badgeLabel}`;
+                    headerBadge.className = 'text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 whitespace-nowrap';
+                }
+            }
+        }
+
+        function openEqualizerModal() {
+            initWebAudioGraph();
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            const modal = document.getElementById('equalizer-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeEqualizerModal() {
+            const modal = document.getElementById('equalizer-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function switchEqTab(tab) {
+            ['eq', 'tone', 'spec'].forEach(t => {
+                const btn = document.getElementById(`eq-tab-btn-${t}`);
+                const panel = document.getElementById(`eq-panel-${t}`);
+                if (!btn || !panel) return;
+                if (t === tab) {
+                    btn.className = 'py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-cyan-500/40 flex items-center justify-center gap-2 transition cursor-pointer';
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = 'py-2 px-3 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 flex items-center justify-center gap-2 transition cursor-pointer';
+                    panel.classList.add('hidden');
+                }
+            });
+        }
+
+        function updateEqPreamp(val) {
+            initWebAudioGraph();
+            dspState.preamp = parseFloat(val) || 0;
+            dspState.preset = 'custom';
+            applyDspParamsToAudioNodes();
+            syncEqControlsUI();
+            saveDspState();
+        }
+
+        function updateEqBand(idx, val) {
+            initWebAudioGraph();
+            dspState.bands[idx] = parseFloat(val) || 0;
+            dspState.preset = 'custom';
+            applyDspParamsToAudioNodes();
+            syncEqControlsUI();
+            saveDspState();
+        }
+
+        function updateToneBass(val) {
+            initWebAudioGraph();
+            dspState.bass = parseInt(val, 10) || 0;
+            dspState.preset = 'custom';
+            applyDspParamsToAudioNodes();
+            syncEqControlsUI();
+            saveDspState();
+        }
+
+        function updateToneTreble(val) {
+            initWebAudioGraph();
+            dspState.treble = parseInt(val, 10) || 0;
+            dspState.preset = 'custom';
+            applyDspParamsToAudioNodes();
+            syncEqControlsUI();
+            saveDspState();
+        }
+
+        function toggleDspLimiter() {
+            initWebAudioGraph();
+            dspState.limiter = !dspState.limiter;
+            applyDspParamsToAudioNodes();
+            syncEqControlsUI();
+            saveDspState();
+            showToast(dspState.limiter ? 'Batas Peak Limiter AKTIF (-3 dB)' : 'Batas Peak Limiter NONAKTIF');
+        }
+
+        function updateStereoPan(val) {
+            initWebAudioGraph();
+            dspState.pan = parseFloat(val) || 0;
+            applyDspParamsToAudioNodes();
+            syncEqControlsUI();
+            saveDspState();
+        }
+
+        function toggleDspEnabled() {
+            initWebAudioGraph();
+            dspState.enabled = !dspState.enabled;
+            applyDspParamsToAudioNodes();
+            syncEqControlsUI();
+            saveDspState();
+            showToast(dspState.enabled ? 'Equalizer DSP AKTIF' : 'Equalizer DSP BYPASS (OFF)');
+        }
+
+        function applyEqPreset(presetKey) {
+            initWebAudioGraph();
+            if (presetKey === 'custom') {
+                try {
+                    const customSaved = JSON.parse(localStorage.getItem('satya_custom_eq_slot'));
+                    if (customSaved) {
+                        dspState.preamp = customSaved.preamp;
+                        dspState.bands = [...customSaved.bands];
+                        dspState.bass = customSaved.bass;
+                        dspState.treble = customSaved.treble;
+                    }
+                } catch (e) {}
+                dspState.preset = 'custom';
+            } else if (EQ_PRESETS[presetKey]) {
+                const p = EQ_PRESETS[presetKey];
+                dspState.preset = presetKey;
+                dspState.preamp = p.preamp;
+                dspState.bands = [...p.bands];
+                dspState.bass = p.bass;
+                dspState.treble = p.treble;
+            }
+            applyDspParamsToAudioNodes();
+            syncEqControlsUI();
+            saveDspState();
+        }
+
+        function saveCustomEqPreset() {
+            localStorage.setItem('satya_custom_eq_slot', JSON.stringify({
+                preamp: dspState.preamp,
+                bands: [...dspState.bands],
+                bass: dspState.bass,
+                treble: dspState.treble
+            }));
+            dspState.preset = 'custom';
+            syncEqControlsUI();
+            saveDspState();
+            showToast('Kurva Equalizer disimpan ke Preset: Custom Satya');
+        }
+
+        function resetAllDsp() {
+            dspState.enabled = true;
+            dspState.limiter = true;
+            dspState.pan = 0;
+            applyEqPreset('flat');
+            showToast('Equalizer & Nada dikembalikan ke Datar (0,0 dB)');
+        }
+
+        function drawRoundedRectSafe(ctx, x, y, width, height, radius) {
+            const r = Math.min(radius, width / 2, height / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + width, y, x + width, y + height, r);
+            ctx.arcTo(x + width, y + height, x, y + height, r);
+            ctx.arcTo(x, y + height, x, y, r);
+            ctx.arcTo(x, y, x + width, y, r);
+            ctx.closePath();
+        }
+
+        function renderSpectrumLoop() {
+            let activeTrackTitle = 'STANDBY';
+            let isAnyAudioPlaying = false;
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                const audio = document.getElementById(`audio-${i}`);
+                if (audio && !audio.paused) {
+                    isAnyAudioPlaying = true;
+                    const titleEl = document.getElementById(`title-${i}`);
+                    activeTrackTitle = titleEl ? `#${i} ${titleEl.textContent.trim()}` : `Slot #${i}`;
+                    break;
+                }
+            }
+
+            const activeLabelEl = document.getElementById('spectrum-active-track');
+            if (activeLabelEl) activeLabelEl.innerText = activeTrackTitle;
+
+            if (dspAnalyserNode && spectrumFreqData) {
+                if (isAnyAudioPlaying) {
+                    dspAnalyserNode.getByteFrequencyData(spectrumFreqData);
+                } else {
+                    spectrumFreqData.fill(0);
+                }
+            }
+
+            const getNormalizedBar = (idx, totalBars) => {
+                if (!isAnyAudioPlaying || !spectrumFreqData) return 0.06;
+                const binIndex = Math.min(
+                    spectrumFreqData.length - 1,
+                    Math.floor((idx / totalBars) * (spectrumFreqData.length * 0.7))
+                );
+                const rawVal = spectrumFreqData[binIndex] / 255;
+                return Math.max(0.06, rawVal);
+            };
+
+            const headerCanvas = document.getElementById('header-spectrum-canvas');
+            if (headerCanvas) {
+                const ctx = headerCanvas.getContext('2d');
+                const w = headerCanvas.width;
+                const h = headerCanvas.height;
+                ctx.clearRect(0, 0, w, h);
+                const bars = 14;
+                const gap = 2;
+                const barW = (w - (bars - 1) * gap) / bars;
+
+                for (let i = 0; i < bars; i++) {
+                    const val = getNormalizedBar(i, bars);
+                    const isSignalPresent = val > 0.07;
+                    const barH = Math.max(3, val * (h - 2));
+                    const x = i * (barW + gap);
+                    const y = h - barH;
+                    ctx.fillStyle = !isSignalPresent ? '#334155' : (val > 0.78 ? '#34d399' : '#22d3ee');
+                    drawRoundedRectSafe(ctx, x, y, barW, barH, 1.5);
+                    ctx.fill();
+                }
+            }
+
+            const stripCanvas = document.getElementById('modal-strip-spectrum-canvas');
+            const eqModal = document.getElementById('equalizer-modal');
+            if (stripCanvas && eqModal && !eqModal.classList.contains('hidden')) {
+                const ctx = stripCanvas.getContext('2d');
+                const w = stripCanvas.width;
+                const h = stripCanvas.height;
+                ctx.clearRect(0, 0, w, h);
+
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, h / 2);
+                ctx.lineTo(w, h / 2);
+                ctx.stroke();
+
+                const cols = 42;
+                const stepX = w / cols;
+                for (let i = 0; i < cols; i++) {
+                    const val = getNormalizedBar(i, cols);
+                    const isSignalPresent = val > 0.07;
+                    const amp = Math.max(2, val * (h * 0.44));
+                    const cx = i * stepX + stepX / 2;
+                    ctx.fillStyle = isSignalPresent ? 'rgba(226, 232, 240, 0.92)' : 'rgba(100, 116, 139, 0.35)';
+                    drawRoundedRectSafe(ctx, cx - 2.5, (h / 2) - amp, 5, amp * 2, 2.5);
+                    ctx.fill();
+                }
+            }
+
+            const fullCanvas = document.getElementById('modal-full-spectrum-canvas');
+            const specPanel = document.getElementById('eq-panel-spec');
+            if (fullCanvas && specPanel && !specPanel.classList.contains('hidden')) {
+                const ctx = fullCanvas.getContext('2d');
+                const w = fullCanvas.width;
+                const h = fullCanvas.height;
+                ctx.clearRect(0, 0, w, h);
+
+                const bars = 36;
+                const gap = 4;
+                const barW = (w - (bars - 1) * gap) / bars;
+
+                for (let i = 0; i < bars; i++) {
+                    const val = getNormalizedBar(i, bars);
+                    const isSignalPresent = val > 0.07;
+                    const barH = Math.max(4, val * (h - 10));
+                    const x = i * (barW + gap);
+                    const y = h - barH;
+
+                    const grad = ctx.createLinearGradient(0, y, 0, h);
+                    grad.addColorStop(0, '#34d399');
+                    grad.addColorStop(0.5, '#22d3ee');
+                    grad.addColorStop(1, '#0284c7');
+                    ctx.fillStyle = isSignalPresent ? grad : '#334155';
+                    drawRoundedRectSafe(ctx, x, y, barW, barH, 3);
+                    ctx.fill();
+                }
+            }
+
+            requestAnimationFrame(renderSpectrumLoop);
+        }
+
+        function formatTime(seconds) {
+            if (!isFinite(seconds) || isNaN(seconds) || seconds < 0) return "00:00";
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60);
+            return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            if (!toast || !msgEl) return;
+            msgEl.innerText = msg;
+            toast.classList.remove('translate-x-[120%]', 'opacity-0');
+            toast.classList.add('translate-x-0', 'opacity-100');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('translate-x-0', 'opacity-100');
+                toast.classList.add('translate-x-[120%]', 'opacity-0');
+            }, 3200);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.target.classList.contains('editable-title') && e.key === 'Enter') {
+                e.preventDefault();
+                e.target.blur(); 
+            }
+            if (e.target.id === 'new-preset-name' && e.key === 'Enter') {
+                e.preventDefault();
+                confirmSaveNewPreset();
+            }
+        });
+
+        document.addEventListener('paste', (e) => {
+            if (e.target.classList.contains('editable-title')) {
+                e.preventDefault();
+                const plainText = (e.clipboardData || window.clipboardData).getData('text/plain').replace(/\s+/g, ' ');
+                document.execCommand('insertText', false, plainText);
+            }
+        });
+
+        window.onload = () => {
+            initStorage();
+            buildBoardUI();
+            renderPresetDropdown();
+            updateAntiDoubleUI();
+            updateDeleteSafetyUI();
+            initDspState();
+            initTimeCalibration();
+            updateFohClock();
+            renderSpectrumLoop();
+        };
+    </script>
+</body>
+</html>
